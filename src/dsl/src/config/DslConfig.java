@@ -204,172 +204,260 @@ public class DslConfig {
 
     /**
      * Get configuration value as string.
+     * CRITICAL FIX: Thread-safe with read lock.
      *
      * @param key Configuration key
      * @return Configuration value, or null if not found
      */
     public String getString(String key) {
-        return properties.getProperty(key);
+        lock.readLock().lock();
+        try {
+            return properties.getProperty(key);
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
     /**
      * Get configuration value as string with default.
+     * CRITICAL FIX: Thread-safe with read lock.
      *
      * @param key Configuration key
      * @param defaultValue Default value if not found
      * @return Configuration value
      */
     public String getString(String key, String defaultValue) {
-        return properties.getProperty(key, defaultValue);
+        lock.readLock().lock();
+        try {
+            return properties.getProperty(key, defaultValue);
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
     /**
      * Get configuration value as integer.
+     * CRITICAL FIX: Thread-safe with read lock.
      *
      * @param key Configuration key
      * @return Configuration value as integer
-     * @throws NumberFormatException if value is not a valid integer
+     * @throws IllegalArgumentException if key not found or value invalid
      */
     public int getInt(String key) {
-        String value = properties.getProperty(key);
-        if (value == null) {
-            throw new IllegalArgumentException("Configuration key not found: " + key);
+        lock.readLock().lock();
+        try {
+            String value = properties.getProperty(key);
+            if (value == null) {
+                throw new IllegalArgumentException("Configuration key not found: " + key);
+            }
+            try {
+                return Integer.parseInt(value);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("Invalid integer value for " + key + ": " + value, e);
+            }
+        } finally {
+            lock.readLock().unlock();
         }
-        return Integer.parseInt(value);
     }
 
     /**
      * Get configuration value as integer with default.
+     * CRITICAL FIX: Thread-safe with read lock.
      *
      * @param key Configuration key
      * @param defaultValue Default value if not found
      * @return Configuration value as integer
      */
     public int getInt(String key, int defaultValue) {
-        String value = properties.getProperty(key);
-        if (value == null) {
-            return defaultValue;
-        }
+        lock.readLock().lock();
         try {
-            return Integer.parseInt(value);
-        } catch (NumberFormatException e) {
-            logger.warning("Invalid integer value for " + key + ": " + value + ", using default: " + defaultValue);
-            return defaultValue;
+            String value = properties.getProperty(key);
+            if (value == null) {
+                return defaultValue;
+            }
+            try {
+                return Integer.parseInt(value);
+            } catch (NumberFormatException e) {
+                logger.warning("Invalid integer value for " + key + ": " + value + ", using default: " + defaultValue);
+                return defaultValue;
+            }
+        } finally {
+            lock.readLock().unlock();
         }
     }
 
     /**
      * Get configuration value as long.
+     * CRITICAL FIX: Thread-safe with read lock.
      *
      * @param key Configuration key
      * @return Configuration value as long
+     * @throws IllegalArgumentException if key not found or value invalid
      */
     public long getLong(String key) {
-        String value = properties.getProperty(key);
-        if (value == null) {
-            throw new IllegalArgumentException("Configuration key not found: " + key);
+        lock.readLock().lock();
+        try {
+            String value = properties.getProperty(key);
+            if (value == null) {
+                throw new IllegalArgumentException("Configuration key not found: " + key);
+            }
+            try {
+                return Long.parseLong(value);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("Invalid long value for " + key + ": " + value, e);
+            }
+        } finally {
+            lock.readLock().unlock();
         }
-        return Long.parseLong(value);
     }
 
     /**
      * Get configuration value as long with default.
+     * CRITICAL FIX: Thread-safe with read lock.
      *
      * @param key Configuration key
      * @param defaultValue Default value if not found
      * @return Configuration value as long
      */
     public long getLong(String key, long defaultValue) {
-        String value = properties.getProperty(key);
-        if (value == null) {
-            return defaultValue;
-        }
+        lock.readLock().lock();
         try {
-            return Long.parseLong(value);
-        } catch (NumberFormatException e) {
-            logger.warning("Invalid long value for " + key + ": " + value + ", using default: " + defaultValue);
-            return defaultValue;
+            String value = properties.getProperty(key);
+            if (value == null) {
+                return defaultValue;
+            }
+            try {
+                return Long.parseLong(value);
+            } catch (NumberFormatException e) {
+                logger.warning("Invalid long value for " + key + ": " + value + ", using default: " + defaultValue);
+                return defaultValue;
+            }
+        } finally {
+            lock.readLock().unlock();
         }
     }
 
     /**
      * Get configuration value as boolean.
+     * CRITICAL FIX: Thread-safe with read lock.
      *
      * @param key Configuration key
      * @return Configuration value as boolean
+     * @throws IllegalArgumentException if key not found
      */
     public boolean getBoolean(String key) {
-        String value = properties.getProperty(key);
-        if (value == null) {
-            throw new IllegalArgumentException("Configuration key not found: " + key);
+        lock.readLock().lock();
+        try {
+            String value = properties.getProperty(key);
+            if (value == null) {
+                throw new IllegalArgumentException("Configuration key not found: " + key);
+            }
+            return Boolean.parseBoolean(value);
+        } finally {
+            lock.readLock().unlock();
         }
-        return Boolean.parseBoolean(value);
     }
 
     /**
      * Get configuration value as boolean with default.
+     * CRITICAL FIX: Thread-safe with read lock.
      *
      * @param key Configuration key
      * @param defaultValue Default value if not found
      * @return Configuration value as boolean
      */
     public boolean getBoolean(String key, boolean defaultValue) {
-        String value = properties.getProperty(key);
-        if (value == null) {
-            return defaultValue;
+        lock.readLock().lock();
+        try {
+            String value = properties.getProperty(key);
+            if (value == null) {
+                return defaultValue;
+            }
+            return Boolean.parseBoolean(value);
+        } finally {
+            lock.readLock().unlock();
         }
-        return Boolean.parseBoolean(value);
     }
 
     /**
      * Set configuration value programmatically.
+     * CRITICAL FIX: Thread-safe with write lock.
      *
      * @param key Configuration key
      * @param value Configuration value
      */
     public void set(String key, String value) {
-        properties.setProperty(key, value);
-        configSources.put(key, "programmatic");
+        lock.writeLock().lock();
+        try {
+            properties.setProperty(key, value);
+            configSources.put(key, "programmatic");
+        } finally {
+            lock.writeLock().unlock();
+        }
     }
 
     /**
      * Check if configuration key exists.
+     * CRITICAL FIX: Thread-safe with read lock.
      *
      * @param key Configuration key
      * @return true if key exists
      */
     public boolean has(String key) {
-        return properties.containsKey(key);
+        lock.readLock().lock();
+        try {
+            return properties.containsKey(key);
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
     /**
      * Get all configuration keys.
+     * CRITICAL FIX: Thread-safe with read lock.
      *
-     * @return Set of all configuration keys
+     * @return Copy of all configuration keys
      */
     public Set<String> getKeys() {
-        return properties.stringPropertyNames();
+        lock.readLock().lock();
+        try {
+            return new HashSet<>(properties.stringPropertyNames());
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
     /**
      * Get configuration source for a key.
+     * CRITICAL FIX: Thread-safe with read lock.
      *
      * @param key Configuration key
      * @return Source of the configuration value (e.g., "default", "system-property:pompp.log.level")
      */
     public String getSource(String key) {
-        return configSources.getOrDefault(key, "unknown");
+        lock.readLock().lock();
+        try {
+            return configSources.getOrDefault(key, "unknown");
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
     /**
      * Get all configuration as Properties.
+     * CRITICAL FIX: Thread-safe with read lock.
      *
      * @return Copy of all configuration properties
      */
     public Properties getAll() {
-        Properties copy = new Properties();
-        copy.putAll(properties);
-        return copy;
+        lock.readLock().lock();
+        try {
+            Properties copy = new Properties();
+            copy.putAll(properties);
+            return copy;
+        } finally {
+            lock.readLock().unlock();
+        }
     }
 
     /**
