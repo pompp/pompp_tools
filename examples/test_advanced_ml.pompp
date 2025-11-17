@@ -1,0 +1,146 @@
+# PomPP DSL v2.0 - Advanced ML Workflow Test
+# Tests multiple models with larger datasets and complex scenarios
+
+PRINT '====================================================\n'
+PRINT '   Advanced ML Workflow Test\n'
+PRINT '====================================================\n\n'
+
+# Test 1: Larger dataset with 20 training points
+PRINT '=== Test 1: Training with Larger Dataset ===\n'
+
+# Realistic HPC power-frequency relationship
+# Data from hypothetical cluster: frequency (MHz) -> power (W)
+$frequencies = [[1200.0], [1400.0], [1600.0], [1800.0], [2000.0], [2200.0], [2400.0], [2600.0], [2800.0], [3000.0], [3200.0], [3400.0], [3600.0], [3800.0], [4000.0], [4200.0], [4400.0], [4600.0], [4800.0], [5000.0]]
+
+$power_readings = [85.5, 95.2, 105.8, 118.3, 132.1, 147.9, 165.4, 184.2, 204.5, 226.1, 249.3, 273.8, 299.5, 326.4, 354.2, 383.1, 412.8, 443.2, 474.1, 505.6]
+
+PRINT 'Dataset size: 20 samples\n'
+PRINT 'Frequency range: 1200-5000 MHz\n'
+PRINT 'Power range: 85.5-505.6 W\n\n'
+
+# Test 2: Train multiple model types for comparison
+PRINT '=== Test 2: Multi-Model Training ===\n'
+
+PRINT 'Training LINEAR model...\n'
+TRAIN MODEL linear_freq_power LINEAR FROM $frequencies TARGET $power_readings
+
+PRINT 'Training POLYNOMIAL model...\n'
+TRAIN MODEL poly_freq_power POLYNOMIAL FROM $frequencies TARGET $power_readings
+
+PRINT 'Training RIDGE model...\n'
+TRAIN MODEL ridge_freq_power RIDGE FROM $frequencies TARGET $power_readings
+
+PRINT 'Training LASSO model...\n'
+TRAIN MODEL lasso_freq_power LASSO FROM $frequencies TARGET $power_readings
+
+PRINT 'All 4 models trained successfully!\n\n'
+
+# Test 3: Multi-dimensional features (frequency + node count)
+PRINT '=== Test 3: Multi-Dimensional ML Features ===\n'
+
+# Features: [frequency, num_nodes]
+$multi_features = [[2000.0, 16], [2400.0, 16], [2800.0, 16], [3200.0, 16], [2000.0, 32], [2400.0, 32], [2800.0, 32], [3200.0, 32], [2000.0, 64], [2400.0, 64], [2800.0, 64], [3200.0, 64]]
+
+# Total cluster power consumption
+$cluster_power = [2113.6, 2646.4, 3276.8, 3990.9, 4227.2, 5292.8, 6553.6, 7981.8, 8454.4, 10585.6, 13107.2, 15963.6]
+
+PRINT 'Training multi-dimensional LINEAR model...\n'
+PRINT 'Features: [frequency, num_nodes]\n'
+PRINT 'Target: total cluster power\n'
+TRAIN MODEL cluster_power_model LINEAR FROM $multi_features TARGET $cluster_power
+PRINT 'Multi-dimensional model trained!\n\n'
+
+# Test 4: Different model types with same data
+PRINT '=== Test 4: Model Type Comparison ===\n'
+
+# Test set for quick comparison (need at least 5 samples for POLYNOMIAL)
+$test_freq = [[1500.0], [2000.0], [2500.0], [3000.0], [3500.0], [4000.0], [4500.0]]
+$test_power = [100.0, 125.0, 150.0, 200.0, 250.0, 325.0, 400.0]
+
+PRINT 'Training all model types on test dataset:\n'
+
+PRINT '  [1/4] LINEAR...\n'
+TRAIN MODEL compare_linear LINEAR FROM $test_freq TARGET $test_power
+
+PRINT '  [2/4] POLYNOMIAL...\n'
+TRAIN MODEL compare_poly POLYNOMIAL FROM $test_freq TARGET $test_power
+
+PRINT '  [3/4] RIDGE...\n'
+TRAIN MODEL compare_ridge RIDGE FROM $test_freq TARGET $test_power
+
+PRINT '  [4/4] LASSO...\n'
+TRAIN MODEL compare_lasso LASSO FROM $test_freq TARGET $test_power
+
+PRINT 'Comparison complete!\n\n'
+
+# Test 5: Sequential model training workflow
+PRINT '=== Test 5: Sequential Training Workflow ===\n'
+
+$workflow_count = 0
+
+PRINT 'Training workflow iteration 1...\n'
+TRAIN MODEL workflow_model_1 LINEAR FROM $test_freq TARGET $test_power
+$workflow_count = $workflow_count + 1
+
+PRINT 'Training workflow iteration 2...\n'
+TRAIN MODEL workflow_model_2 POLYNOMIAL FROM $test_freq TARGET $test_power
+$workflow_count = $workflow_count + 1
+
+PRINT 'Training workflow iteration 3...\n'
+TRAIN MODEL workflow_model_3 RIDGE FROM $test_freq TARGET $test_power
+$workflow_count = $workflow_count + 1
+
+PRINT 'Completed '
+PRINT $workflow_count
+PRINT ' workflow iterations\n\n'
+
+# Test 6: Complex calculation with trained models
+PRINT '=== Test 6: Power Budget Calculations ===\n'
+
+$base_frequency = 2400.0
+$num_nodes = 32
+$packages_per_node = 2
+$total_packages = $num_nodes * $packages_per_node
+
+# Estimated power per package at base frequency
+$power_per_pkg = 165.4
+
+$total_power = $power_per_pkg * $total_packages
+$power_budget = 12000.0
+$power_margin = $power_budget - $total_power
+
+PRINT 'Configuration:\n'
+PRINT '  Nodes: '
+PRINT $num_nodes
+PRINT '\n'
+PRINT '  Packages: '
+PRINT $total_packages
+PRINT '\n'
+PRINT '  Frequency: '
+PRINT $base_frequency
+PRINT ' MHz\n'
+PRINT '  Power per package: '
+PRINT $power_per_pkg
+PRINT ' W\n\n'
+
+PRINT 'Power Analysis:\n'
+PRINT '  Total power: '
+PRINT $total_power
+PRINT ' W\n'
+PRINT '  Budget: '
+PRINT $power_budget
+PRINT ' W\n'
+PRINT '  Margin: '
+PRINT $power_margin
+PRINT ' W\n\n'
+
+IF ($total_power < $power_budget) THEN
+    PRINT 'Status: WITHIN BUDGET - Proceed with deployment\n'
+ELSE
+    PRINT 'Status: OVER BUDGET - Reduce frequency or nodes\n'
+END IF
+
+PRINT '\n====================================================\n'
+PRINT '   Advanced ML Workflow Complete!\n'
+PRINT '   Total models trained: 14\n'
+PRINT '====================================================\n'

@@ -1,0 +1,172 @@
+# PomPP DSL v2.0 - Multi-Job Workflow Test
+# Tests creating and managing multiple jobs with different configurations
+
+PRINT '====================================================\n'
+PRINT '   Multi-Job Workflow Submission Test\n'
+PRINT '====================================================\n\n'
+
+# Test 1: Create multiple jobs with different characteristics
+PRINT '=== Test 1: Creating Multiple Job Configurations ===\n'
+
+# Job 1: Small debugging job
+CREATE JOB debug_job
+SET debug_job NUM_OF_THREADS 48
+SET debug_job EXEC_PATH '/home/user/apps/debug/test_binary'
+SET debug_job WORK_DIR '/scratch/debug'
+SET debug_job JOB_NAME 'debug_run'
+SET debug_job WALLTIME '00:30:00'
+SET debug_job QUEUE 'debug'
+SET debug_job NUM_NODES 2
+PRINT 'Created debug_job (2 nodes, 48 threads, 30 min)\n'
+
+# Job 2: Medium production job
+CREATE JOB prod_medium
+SET prod_medium NUM_OF_THREADS 384
+SET prod_medium EXEC_PATH '/home/user/apps/hpcg/xhpcg'
+SET prod_medium WORK_DIR '/scratch/production/hpcg'
+SET prod_medium JOB_NAME 'hpcg_medium'
+SET prod_medium WALLTIME '04:00:00'
+SET prod_medium QUEUE 'batch'
+SET prod_medium NUM_NODES 16
+SET prod_medium EXEC_ARGS '--nx=256 --ny=256 --nz=256'
+PRINT 'Created prod_medium (16 nodes, 384 threads, 4 hours)\n'
+
+# Job 3: Large capacity job
+CREATE JOB prod_large
+SET prod_large NUM_OF_THREADS 1536
+SET prod_large EXEC_PATH '/home/user/apps/namd/namd2'
+SET prod_large WORK_DIR '/scratch/production/namd'
+SET prod_large JOB_NAME 'namd_large'
+SET prod_large WALLTIME '12:00:00'
+SET prod_large QUEUE 'long'
+SET prod_large NUM_NODES 64
+SET prod_large EXEC_ARGS '+p1536 +setcpuaffinity simulation.namd'
+PRINT 'Created prod_large (64 nodes, 1536 threads, 12 hours)\n'
+
+# Job 4: GPU-accelerated job
+CREATE JOB gpu_job
+SET gpu_job NUM_OF_THREADS 192
+SET gpu_job EXEC_PATH '/home/user/apps/gromacs/gmx_mpi'
+SET gpu_job WORK_DIR '/scratch/gpu/gromacs'
+SET gpu_job JOB_NAME 'gromacs_gpu'
+SET gpu_job WALLTIME '08:00:00'
+SET gpu_job QUEUE 'gpu'
+SET gpu_job NUM_NODES 8
+SET gpu_job EXEC_ARGS 'mdrun -v -deffnm production'
+PRINT 'Created gpu_job (8 nodes, 192 threads, 8 hours)\n\n'
+
+# Test 2: Calculate resource requirements
+PRINT '=== Test 2: Resource Analysis ===\n'
+
+$debug_nodes = 2
+$medium_nodes = 16
+$large_nodes = 64
+$gpu_nodes = 8
+
+$total_nodes_requested = $debug_nodes + $medium_nodes + $large_nodes + $gpu_nodes
+
+PRINT 'Total nodes requested: '
+PRINT $total_nodes_requested
+PRINT '\n'
+
+# Assuming cluster has 128 nodes total
+$cluster_total_nodes = 128
+$remaining_nodes = $cluster_total_nodes - $total_nodes_requested
+
+PRINT 'Cluster capacity: '
+PRINT $cluster_total_nodes
+PRINT ' nodes\n'
+PRINT 'Remaining nodes: '
+PRINT $remaining_nodes
+PRINT ' nodes\n\n'
+
+# Test 3: Power budget analysis for all jobs
+PRINT '=== Test 3: Power Budget Analysis ===\n'
+
+# Estimated power per node for different job types
+$power_debug = 250.0
+$power_cpu = 350.0
+$power_large = 380.0
+$power_gpu = 450.0
+
+$total_debug_power = $debug_nodes * $power_debug
+$total_medium_power = $medium_nodes * $power_cpu
+$total_large_power = $large_nodes * $power_large
+$total_gpu_power = $gpu_nodes * $power_gpu
+
+$total_power_all_jobs = $total_debug_power + $total_medium_power + $total_large_power + $total_gpu_power
+
+PRINT 'Power consumption:\n'
+PRINT '  debug_job: '
+PRINT $total_debug_power
+PRINT ' W\n'
+PRINT '  prod_medium: '
+PRINT $total_medium_power
+PRINT ' W\n'
+PRINT '  prod_large: '
+PRINT $total_large_power
+PRINT ' W\n'
+PRINT '  gpu_job: '
+PRINT $total_gpu_power
+PRINT ' W\n'
+PRINT '  TOTAL: '
+PRINT $total_power_all_jobs
+PRINT ' W\n\n'
+
+# Test 4: Conditional submission based on power budget
+PRINT '=== Test 4: Conditional Job Submission ===\n'
+
+$facility_power_limit = 35000.0
+PRINT 'Facility power limit: '
+PRINT $facility_power_limit
+PRINT ' W\n\n'
+
+# Submit debug job (always fits)
+PRINT 'Submitting debug_job...\n'
+SUBMIT debug_job
+PRINT '\n'
+
+# Check if medium job fits in remaining budget
+$remaining_power = $facility_power_limit - $total_debug_power
+IF ($total_medium_power < $remaining_power) THEN
+    PRINT 'Submitting prod_medium (within budget)...\n'
+    SUBMIT prod_medium
+    $remaining_power = $remaining_power - $total_medium_power
+    PRINT '\n'
+ELSE
+    PRINT 'Skipping prod_medium (exceeds budget)\n\n'
+END IF
+
+# Check if large job fits
+IF ($total_large_power < $remaining_power) THEN
+    PRINT 'Submitting prod_large (within budget)...\n'
+    SUBMIT prod_large
+    $remaining_power = $remaining_power - $total_large_power
+    PRINT '\n'
+ELSE
+    PRINT 'Skipping prod_large (exceeds budget)\n\n'
+END IF
+
+# Check if GPU job fits
+IF ($total_gpu_power < $remaining_power) THEN
+    PRINT 'Submitting gpu_job (within budget)...\n'
+    SUBMIT gpu_job
+    PRINT '\n'
+ELSE
+    PRINT 'Skipping gpu_job (exceeds budget)\n\n'
+END IF
+
+# Test 5: List all created jobs
+PRINT '=== Test 5: Job Summary ===\n'
+LIST ALL
+
+PRINT '\n====================================================\n'
+PRINT '   Multi-Job Workflow Complete!\n'
+PRINT '   Jobs created: 4\n'
+PRINT '   Total nodes: '
+PRINT $total_nodes_requested
+PRINT '\n'
+PRINT '   Total power: '
+PRINT $total_power_all_jobs
+PRINT ' W\n'
+PRINT '====================================================\n'

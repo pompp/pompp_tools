@@ -1,0 +1,254 @@
+# PomPP DSL v2.0 - Complete Integration Test
+# End-to-end workflow: ML modeling + Power optimization + Job submission
+
+PRINT '========================================================\n'
+PRINT '   COMPLETE INTEGRATION TEST\n'
+PRINT '   ML-Driven Power-Aware Job Scheduling\n'
+PRINT '========================================================\n\n'
+
+# Phase 1: Infrastructure Setup
+PRINT '>>> PHASE 1: Infrastructure Configuration <<<\n\n'
+
+CREATE MACHINE supercomputer
+
+SET supercomputer POMPP_TOTAL_NODES 256
+SET supercomputer POMPP_NPKGS_PER_NODE 2
+SET supercomputer POMPP_NCORES_PER_PKG 48
+SET supercomputer POMPP_PKG_TDP 300.0
+SET supercomputer POMPP_DRAM_TDP 50.0
+
+$nodes = 256
+$sockets = 2
+$cores_per_socket = 48
+$total_cores = $nodes * $sockets * $cores_per_socket
+
+PRINT 'Infrastructure:\n'
+PRINT '  Platform: Supercomputer\n'
+PRINT '  Nodes: '
+PRINT $nodes
+PRINT '\n'
+PRINT '  Total cores: '
+PRINT $total_cores
+PRINT '\n'
+PRINT '  Package TDP: 300W\n'
+PRINT '  DRAM TDP: 50W\n\n'
+
+# Phase 2: ML Power Modeling
+PRINT '>>> PHASE 2: ML-Based Power Modeling <<<\n\n'
+
+# Historical power data: [frequency] -> power
+$training_freq = [[1400.0], [1800.0], [2200.0], [2600.0], [3000.0], [3400.0], [3800.0], [4200.0]]
+$training_power = [95.0, 130.0, 175.0, 230.0, 295.0, 370.0, 455.0, 550.0]
+
+PRINT 'Training ML model with historical power data...\n'
+PRINT 'Dataset: 8 frequency-power pairs\n'
+
+TRAIN MODEL power_predictor LINEAR FROM $training_freq TARGET $training_power
+PRINT 'Model: power_predictor (LINEAR)\n'
+
+TRAIN MODEL power_predictor_poly POLYNOMIAL FROM $training_freq TARGET $training_power
+PRINT 'Model: power_predictor_poly (POLYNOMIAL)\n\n'
+
+# Phase 3: Power Budget Analysis
+PRINT '>>> PHASE 3: Power Budget Analysis <<<\n\n'
+
+$facility_budget = 150000.0
+$pue_factor = 1.2
+$available_compute_power = $facility_budget / $pue_factor
+
+PRINT 'Facility constraints:\n'
+PRINT '  Total budget: '
+PRINT $facility_budget
+PRINT ' W\n'
+PRINT '  PUE factor: '
+PRINT $pue_factor
+PRINT '\n'
+PRINT '  Available for compute: '
+PRINT $available_compute_power
+PRINT ' W\n\n'
+
+# Phase 4: Workload Configuration
+PRINT '>>> PHASE 4: Workload Configuration <<<\n\n'
+
+# Workload 1: Production simulation
+CREATE JOB simulation_prod
+SET simulation_prod NUM_NODES 128
+SET simulation_prod NUM_OF_THREADS 12288
+SET simulation_prod EXEC_PATH '/opt/apps/openfoam/bin/simpleFoam'
+SET simulation_prod WORK_DIR '/scratch/cfd/production'
+SET simulation_prod JOB_NAME 'cfd_production'
+SET simulation_prod WALLTIME '24:00:00'
+SET simulation_prod QUEUE 'production'
+SET simulation_prod EXEC_ARGS '-parallel'
+
+$sim_nodes = 128
+$sim_freq = 2600.0
+$sim_power_per_socket = 230.0
+$sim_total_power = $sim_nodes * $sockets * $sim_power_per_socket
+
+PRINT 'Job 1: CFD Production\n'
+PRINT '  Nodes: '
+PRINT $sim_nodes
+PRINT '\n'
+PRINT '  Frequency: '
+PRINT $sim_freq
+PRINT ' MHz\n'
+PRINT '  Estimated power: '
+PRINT $sim_total_power
+PRINT ' W\n\n'
+
+# Workload 2: Data analysis
+CREATE JOB analysis_job
+SET analysis_job NUM_NODES 64
+SET analysis_job NUM_OF_THREADS 6144
+SET analysis_job EXEC_PATH '/opt/apps/python/bin/python3'
+SET analysis_job WORK_DIR '/scratch/analytics'
+SET analysis_job JOB_NAME 'data_analytics'
+SET analysis_job WALLTIME '12:00:00'
+SET analysis_job QUEUE 'analytics'
+SET analysis_job EXEC_ARGS 'process_data.py --parallel'
+
+$analysis_nodes = 64
+$analysis_freq = 2200.0
+$analysis_power_per_socket = 175.0
+$analysis_total_power = $analysis_nodes * $sockets * $analysis_power_per_socket
+
+PRINT 'Job 2: Data Analytics\n'
+PRINT '  Nodes: '
+PRINT $analysis_nodes
+PRINT '\n'
+PRINT '  Frequency: '
+PRINT $analysis_freq
+PRINT ' MHz\n'
+PRINT '  Estimated power: '
+PRINT $analysis_total_power
+PRINT ' W\n\n'
+
+# Workload 3: Checkpoint restart
+CREATE JOB checkpoint_job
+SET checkpoint_job NUM_NODES 48
+SET checkpoint_job NUM_OF_THREADS 4608
+SET checkpoint_job EXEC_PATH '/opt/apps/lammps/bin/lmp_mpi'
+SET checkpoint_job WORK_DIR '/scratch/md/restart'
+SET checkpoint_job JOB_NAME 'md_checkpoint'
+SET checkpoint_job WALLTIME '08:00:00'
+SET checkpoint_job QUEUE 'checkpoint'
+SET checkpoint_job EXEC_ARGS '-in restart.input'
+
+$checkpoint_nodes = 48
+$checkpoint_freq = 3000.0
+$checkpoint_power_per_socket = 295.0
+$checkpoint_total_power = $checkpoint_nodes * $sockets * $checkpoint_power_per_socket
+
+PRINT 'Job 3: MD Checkpoint\n'
+PRINT '  Nodes: '
+PRINT $checkpoint_nodes
+PRINT '\n'
+PRINT '  Frequency: '
+PRINT $checkpoint_freq
+PRINT ' MHz\n'
+PRINT '  Estimated power: '
+PRINT $checkpoint_total_power
+PRINT ' W\n\n'
+
+# Phase 5: Combined Power Analysis
+PRINT '>>> PHASE 5: Combined Power Analysis <<<\n\n'
+
+$total_nodes_used = $sim_nodes + $analysis_nodes + $checkpoint_nodes
+$total_power_all = $sim_total_power + $analysis_total_power + $checkpoint_total_power
+
+PRINT 'Resource utilization:\n'
+PRINT '  Total nodes: '
+PRINT $total_nodes_used
+PRINT ' / '
+PRINT $nodes
+PRINT '\n'
+PRINT '  Total power: '
+PRINT $total_power_all
+PRINT ' W\n'
+PRINT '  Available budget: '
+PRINT $available_compute_power
+PRINT ' W\n\n'
+
+# Phase 6: Decision Logic
+PRINT '>>> PHASE 6: Intelligent Job Scheduling <<<\n\n'
+
+$remaining_budget = $available_compute_power
+$jobs_submitted = 0
+
+# Submit simulation job
+IF ($sim_total_power < $remaining_budget) THEN
+    PRINT 'Submitting simulation_prod...\n'
+    SUBMIT simulation_prod
+    $remaining_budget = $remaining_budget - $sim_total_power
+    $jobs_submitted = $jobs_submitted + 1
+    PRINT 'Remaining budget: '
+    PRINT $remaining_budget
+    PRINT ' W\n\n'
+ELSE
+    PRINT 'SKIPPED simulation_prod (insufficient power)\n\n'
+END IF
+
+# Submit analysis job
+IF ($analysis_total_power < $remaining_budget) THEN
+    PRINT 'Submitting analysis_job...\n'
+    SUBMIT analysis_job
+    $remaining_budget = $remaining_budget - $analysis_total_power
+    $jobs_submitted = $jobs_submitted + 1
+    PRINT 'Remaining budget: '
+    PRINT $remaining_budget
+    PRINT ' W\n\n'
+ELSE
+    PRINT 'SKIPPED analysis_job (insufficient power)\n\n'
+END IF
+
+# Submit checkpoint job
+IF ($checkpoint_total_power < $remaining_budget) THEN
+    PRINT 'Submitting checkpoint_job...\n'
+    SUBMIT checkpoint_job
+    $remaining_budget = $remaining_budget - $checkpoint_total_power
+    $jobs_submitted = $jobs_submitted + 1
+    PRINT 'Remaining budget: '
+    PRINT $remaining_budget
+    PRINT ' W\n\n'
+ELSE
+    PRINT 'SKIPPED checkpoint_job (insufficient power)\n\n'
+END IF
+
+# Phase 7: Summary Report
+PRINT '>>> PHASE 7: Execution Summary <<<\n\n'
+
+$power_utilized = $available_compute_power - $remaining_budget
+$utilization_percent = ($power_utilized / $available_compute_power) * 100.0
+
+PRINT 'Final Status:\n'
+PRINT '  Jobs submitted: '
+PRINT $jobs_submitted
+PRINT ' / 3\n'
+PRINT '  Nodes allocated: '
+PRINT $total_nodes_used
+PRINT ' / '
+PRINT $nodes
+PRINT '\n'
+PRINT '  Power utilized: '
+PRINT $power_utilized
+PRINT ' W\n'
+PRINT '  Power budget: '
+PRINT $available_compute_power
+PRINT ' W\n'
+PRINT '  Utilization: '
+PRINT $utilization_percent
+PRINT '%\n\n'
+
+PRINT 'Job objects created:\n'
+LIST ALL
+
+PRINT '\n========================================================\n'
+PRINT '   INTEGRATION TEST COMPLETE\n'
+PRINT '   Status: SUCCESS\n'
+PRINT '   Jobs submitted: '
+PRINT $jobs_submitted
+PRINT '\n'
+PRINT '   Scripts generated: 3\n'
+PRINT '   ML models trained: 2\n'
+PRINT '========================================================\n'

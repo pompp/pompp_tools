@@ -1,0 +1,245 @@
+# PomPP DSL v2.0 - Stress Test: Complex Calculations
+# Tests computational limits, large arrays, nested calculations
+
+PRINT '====================================================\n'
+PRINT '   Stress Test: Complex Calculations\n'
+PRINT '====================================================\n\n'
+
+# Test 1: Large array operations
+PRINT '=== Test 1: Large Array Processing ===\n'
+
+$large_array = [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300, 2400, 2500, 2600, 2700, 2800, 2900, 3000, 3100, 3200, 3300, 3400, 3500, 3600, 3700, 3800, 3900, 4000]
+
+PRINT 'Created array with 40 elements\n'
+PRINT 'First element: 100, Last element: 4000\n\n'
+
+# Test 2: Complex nested calculations
+PRINT '=== Test 2: Nested Mathematical Expressions ===\n'
+
+$a = 10
+$b = 20
+$c = 30
+
+# Complex expression: ((a + b) * c - (a * b)) / (c - a)
+$step1 = $a + $b
+$step2 = $step1 * $c
+$step3 = $a * $b
+$step4 = $step2 - $step3
+$step5 = $c - $a
+$result = $step4 / $step5
+
+PRINT 'Expression: ((a + b) * c - (a * b)) / (c - a)\n'
+PRINT 'where a=10, b=20, c=30\n'
+PRINT 'Result: '
+PRINT $result
+PRINT '\n\n'
+
+# Test 3: Power calculations for large cluster
+PRINT '=== Test 3: Large Cluster Power Modeling ===\n'
+
+# Simulate a large HPC cluster
+$total_nodes = 128
+$sockets_per_node = 2
+$cores_per_socket = 64
+$threads_per_core = 2
+
+# Calculate total resources
+$total_sockets = $total_nodes * $sockets_per_node
+$total_cores = $total_sockets * $cores_per_socket
+$total_threads = $total_cores * $threads_per_core
+
+PRINT 'Cluster Configuration:\n'
+PRINT '  Nodes: '
+PRINT $total_nodes
+PRINT '\n'
+PRINT '  Sockets: '
+PRINT $total_sockets
+PRINT '\n'
+PRINT '  Cores: '
+PRINT $total_cores
+PRINT '\n'
+PRINT '  Threads: '
+PRINT $total_threads
+PRINT '\n\n'
+
+# Power modeling
+$tdp_per_socket = 280.0
+$dram_per_node = 45.0
+$nvme_per_node = 15.0
+$nic_per_node = 25.0
+
+$socket_power = $total_sockets * $tdp_per_socket
+$dram_power = $total_nodes * $dram_per_node
+$nvme_power = $total_nodes * $nvme_per_node
+$nic_power = $total_nodes * $nic_per_node
+
+$total_compute_power = $socket_power + $dram_power + $nvme_power + $nic_power
+
+# Infrastructure overhead (cooling, networking, storage)
+$pue = 1.3
+$total_facility_power = $total_compute_power * $pue
+
+PRINT 'Power Analysis:\n'
+PRINT '  Socket power: '
+PRINT $socket_power
+PRINT ' W\n'
+PRINT '  DRAM power: '
+PRINT $dram_power
+PRINT ' W\n'
+PRINT '  NVMe power: '
+PRINT $nvme_power
+PRINT ' W\n'
+PRINT '  NIC power: '
+PRINT $nic_power
+PRINT ' W\n'
+PRINT '  Total compute: '
+PRINT $total_compute_power
+PRINT ' W\n'
+PRINT '  PUE factor: '
+PRINT $pue
+PRINT '\n'
+PRINT '  Total facility: '
+PRINT $total_facility_power
+PRINT ' W\n\n'
+
+# Test 4: Multiple machine configurations comparison
+PRINT '=== Test 4: Configuration Comparison ===\n'
+
+# Config A: High frequency, fewer nodes
+$config_a_nodes = 64
+$config_a_freq = 3200.0
+$config_a_power_per_node = 450.0
+$config_a_total = $config_a_nodes * $config_a_power_per_node
+
+# Config B: Low frequency, more nodes
+$config_b_nodes = 128
+$config_b_freq = 2000.0
+$config_b_power_per_node = 280.0
+$config_b_total = $config_b_nodes * $config_b_power_per_node
+
+# Config C: Balanced
+$config_c_nodes = 96
+$config_c_freq = 2600.0
+$config_c_power_per_node = 350.0
+$config_c_total = $config_c_nodes * $config_c_power_per_node
+
+PRINT 'Configuration A (High Freq):\n'
+PRINT '  Nodes: '
+PRINT $config_a_nodes
+PRINT ', Freq: '
+PRINT $config_a_freq
+PRINT ' MHz, Power: '
+PRINT $config_a_total
+PRINT ' W\n'
+
+PRINT 'Configuration B (Low Freq):\n'
+PRINT '  Nodes: '
+PRINT $config_b_nodes
+PRINT ', Freq: '
+PRINT $config_b_freq
+PRINT ' MHz, Power: '
+PRINT $config_b_total
+PRINT ' W\n'
+
+PRINT 'Configuration C (Balanced):\n'
+PRINT '  Nodes: '
+PRINT $config_c_nodes
+PRINT ', Freq: '
+PRINT $config_c_freq
+PRINT ' MHz, Power: '
+PRINT $config_c_total
+PRINT ' W\n\n'
+
+# Find optimal configuration within budget
+$power_budget = 32000.0
+
+PRINT 'Budget: '
+PRINT $power_budget
+PRINT ' W\n'
+
+$within_budget_count = 0
+
+IF ($config_a_total < $power_budget) THEN
+    PRINT 'Config A: FITS BUDGET\n'
+    $within_budget_count = $within_budget_count + 1
+ELSE
+    PRINT 'Config A: EXCEEDS BUDGET\n'
+END IF
+
+IF ($config_b_total < $power_budget) THEN
+    PRINT 'Config B: FITS BUDGET\n'
+    $within_budget_count = $within_budget_count + 1
+ELSE
+    PRINT 'Config B: EXCEEDS BUDGET\n'
+END IF
+
+IF ($config_c_total < $power_budget) THEN
+    PRINT 'Config C: FITS BUDGET\n'
+    $within_budget_count = $within_budget_count + 1
+ELSE
+    PRINT 'Config C: EXCEEDS BUDGET\n'
+END IF
+
+PRINT 'Configurations within budget: '
+PRINT $within_budget_count
+PRINT '\n\n'
+
+# Test 5: Loop-like calculations with variables
+PRINT '=== Test 5: Iterative Calculations ===\n'
+
+$iteration = 0
+$accumulated = 0
+
+# Iteration 1
+$iteration = $iteration + 1
+$accumulated = $accumulated + 100
+PRINT 'Iteration '
+PRINT $iteration
+PRINT ': accumulated = '
+PRINT $accumulated
+PRINT '\n'
+
+# Iteration 2
+$iteration = $iteration + 1
+$accumulated = $accumulated + 100
+PRINT 'Iteration '
+PRINT $iteration
+PRINT ': accumulated = '
+PRINT $accumulated
+PRINT '\n'
+
+# Iteration 3
+$iteration = $iteration + 1
+$accumulated = $accumulated + 100
+PRINT 'Iteration '
+PRINT $iteration
+PRINT ': accumulated = '
+PRINT $accumulated
+PRINT '\n'
+
+# Iteration 4
+$iteration = $iteration + 1
+$accumulated = $accumulated + 100
+PRINT 'Iteration '
+PRINT $iteration
+PRINT ': accumulated = '
+PRINT $accumulated
+PRINT '\n'
+
+# Iteration 5
+$iteration = $iteration + 1
+$accumulated = $accumulated + 100
+PRINT 'Iteration '
+PRINT $iteration
+PRINT ': accumulated = '
+PRINT $accumulated
+PRINT '\n\n'
+
+PRINT 'Final accumulated value: '
+PRINT $accumulated
+PRINT '\n'
+
+PRINT '\n====================================================\n'
+PRINT '   Stress Test Complete!\n'
+PRINT '   All complex calculations executed successfully\n'
+PRINT '====================================================\n'
