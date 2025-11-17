@@ -20,3 +20,10 @@ ENV/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Java build artifacts
+*.class
+src/dsl/build/classes/
+src/dsl/build/generated/
+src/dsl/build/fatjar/
+src/dsl/build/*.jar
