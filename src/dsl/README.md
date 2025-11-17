@@ -95,25 +95,21 @@ cd ../..
 
 ## Running DSL Scripts
 
-### Basic Usage:
+### File Mode (Batch Execution):
+
+Execute a `.pompp` source file:
 
 ```bash
 ./run-dsl.sh <script.pompp>
 ```
 
-### With Options:
+With options:
 
 ```bash
 ./run-dsl.sh <script.pompp> --debug --dump-state
 ```
 
-### Available Options:
-
-- `--debug` - Enable debug output
-- `--dump-state` - Dump interpreter state after execution
-- `--scripts-path <path>` - Path to Python scripts (default: ../../scripts)
-
-### Examples:
+Examples:
 
 ```bash
 # Run basic test
@@ -125,6 +121,63 @@ cd ../..
 # Run modeling example
 ./run-dsl.sh ../../examples/dsl_modeling_example.pompp
 ```
+
+### Interactive Mode (REPL):
+
+Start an interactive shell for experimenting with the DSL:
+
+```bash
+./run-dsl.sh --interactive
+# or
+./run-dsl.sh -i
+```
+
+Example interactive session:
+
+```
+$ ./run-dsl.sh -i
+PomPP DSL v2.0 Interactive Shell
+Type 'help' for help, 'exit' to quit
+
+>>> $x = 10
+>>> $y = 20
+>>> PRINT 'x + y = '
+x + y = >>> PRINT $x + $y
+30.0>>> PRINT '\n'
+
+>>> IF ($x > 5) THEN
+... PRINT 'x is greater than 5\n'
+... END IF
+x is greater than 5
+>>> CREATE MACHINE cluster1
+>>> SET cluster1 POMPP_TOTAL_NODES 16
+>>> LIST ALL
+Objects of type ALL:
+  - cluster1 (MACHINE)
+>>> exit
+Goodbye!
+```
+
+**Interactive Commands:**
+- `exit`, `quit` - Exit the REPL
+- `help` - Show help message
+- `clear` - Clear the screen
+- `state` - Show current interpreter state (variables, objects)
+
+**Features:**
+- Variables and objects persist across statements
+- Multi-line statements (IF, LOOP, FUNCTION) are automatically detected
+- The `>>>` prompt indicates ready for a new statement
+- The `...` prompt indicates continuation of a multi-line statement
+- Syntax errors don't exit the shell - you can fix and retry
+
+### Available Options:
+
+- `-i`, `--interactive` - Start interactive REPL mode
+- `--debug` - Enable debug output
+- `--dump-state` - Dump interpreter state after execution (or on exit in REPL)
+- `--scripts-path <path>` - Path to Python scripts (default: ../../scripts)
+- `-h`, `--help` - Show help message
 
 ## Language Features
 
