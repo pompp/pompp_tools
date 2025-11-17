@@ -1,0 +1,27 @@
+#!/bin/bash
+# PomPP DSL v2.0 - Executable wrapper
+# This script can be installed to /usr/local/bin for system-wide access
+
+# Get the directory where this script is located
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Determine JAR and scripts paths based on installation location
+if [ "$SCRIPT_DIR" = "/usr/local/bin" ]; then
+    # System-wide installation
+    JAR_PATH="/usr/local/lib/pompp-dsl-fat.jar"
+    SCRIPTS_PATH="/usr/local/share/pompp-dsl/scripts"
+else
+    # Running from build directory (development)
+    JAR_PATH="$SCRIPT_DIR/pompp-dsl-fat.jar"
+    # Go up three levels: build/ -> dsl/ -> src/ -> pompp_tools/, then to scripts
+    SCRIPTS_PATH="$(cd "$SCRIPT_DIR/../../.." && pwd)/scripts"
+fi
+
+# Check if JAR exists
+if [ ! -f "$JAR_PATH" ]; then
+    echo "Error: Cannot find pompp-dsl-fat.jar at $JAR_PATH"
+    exit 1
+fi
+
+# Execute the DSL with scripts path
+exec java -jar "$JAR_PATH" --scripts-path "$SCRIPTS_PATH" "$@"
