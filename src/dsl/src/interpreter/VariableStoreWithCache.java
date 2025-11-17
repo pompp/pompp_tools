@@ -23,7 +23,7 @@ public class VariableStoreWithCache {
 
     // Cache for fast variable lookups (uses weak references to avoid memory leaks)
     private final Map<String, WeakReference<ScopedVariable>> lookupCache;
-    private long cacheVersion; // Invalidate cache when scopes change
+    private volatile long cacheVersion; // Invalidate cache when scopes change (volatile for visibility)
 
     /**
      * Cached variable with its scope level for quick invalidation.

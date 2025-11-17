@@ -783,6 +783,12 @@ public class Interpreter {
         @SuppressWarnings("unchecked")
         List<Object> list = (List<Object>) data;
 
+        // CRITICAL FIX: Validate list is not empty before aggregation
+        if (list.isEmpty()) {
+            throw new IllegalArgumentException(
+                "Aggregate function " + function + " requires non-empty list");
+        }
+
         double result = 0.0;
 
         switch (function.toUpperCase()) {
@@ -791,15 +797,25 @@ public class Interpreter {
             case "AVERAGE":
                 double sum = 0;
                 for (Object obj : list) {
+                    if (!(obj instanceof Number)) {
+                        throw new IllegalArgumentException(
+                            "Aggregate function " + function +
+                            " requires numeric values, got: " + obj.getClass().getSimpleName());
+                    }
                     sum += ((Number) obj).doubleValue();
                 }
-                result = sum / list.size();
+                result = sum / list.size();  // Now safe - list is not empty
                 break;
 
             case "SUM":
             case "TOTAL":
                 sum = 0;
                 for (Object obj : list) {
+                    if (!(obj instanceof Number)) {
+                        throw new IllegalArgumentException(
+                            "Aggregate function " + function +
+                            " requires numeric values, got: " + obj.getClass().getSimpleName());
+                    }
                     sum += ((Number) obj).doubleValue();
                 }
                 result = sum;
@@ -809,6 +825,11 @@ public class Interpreter {
             case "MINIMUM":
                 result = Double.MAX_VALUE;
                 for (Object obj : list) {
+                    if (!(obj instanceof Number)) {
+                        throw new IllegalArgumentException(
+                            "Aggregate function " + function +
+                            " requires numeric values, got: " + obj.getClass().getSimpleName());
+                    }
                     double val = ((Number) obj).doubleValue();
                     if (val < result) result = val;
                 }
@@ -818,6 +839,11 @@ public class Interpreter {
             case "MAXIMUM":
                 result = Double.MIN_VALUE;
                 for (Object obj : list) {
+                    if (!(obj instanceof Number)) {
+                        throw new IllegalArgumentException(
+                            "Aggregate function " + function +
+                            " requires numeric values, got: " + obj.getClass().getSimpleName());
+                    }
                     double val = ((Number) obj).doubleValue();
                     if (val > result) result = val;
                 }

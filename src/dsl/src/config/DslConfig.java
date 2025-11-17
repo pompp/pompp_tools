@@ -15,6 +15,7 @@ package config;
 import java.io.*;
 import java.util.*;
 import java.util.logging.*;
+import java.util.concurrent.locks.*;
 
 public class DslConfig {
     private static final Logger logger = Logger.getLogger(DslConfig.class.getName());
@@ -22,6 +23,7 @@ public class DslConfig {
 
     private final Properties properties;
     private final Map<String, String> configSources;
+    private final ReadWriteLock lock;  // CRITICAL FIX: Add ReadWriteLock for thread safety
 
     // Configuration keys
     public static final String PYTHON_TIMEOUT_SECONDS = "python.timeout.seconds";
@@ -73,6 +75,7 @@ public class DslConfig {
     private DslConfig() {
         this.properties = new Properties();
         this.configSources = new HashMap<>();
+        this.lock = new ReentrantReadWriteLock();  // Initialize lock
 
         // Load configuration in order of precedence (lowest to highest):
         // 1. Default values
@@ -104,19 +107,25 @@ public class DslConfig {
 
     /**
      * Reload configuration from all sources.
+     * CRITICAL FIX: Use write lock for thread-safe reload.
      */
-    public synchronized void reload() {
-        properties.clear();
-        configSources.clear();
+    public void reload() {
+        lock.writeLock().lock();
+        try {
+            properties.clear();
+            configSources.clear();
 
-        loadDefaults();
-        loadFromClasspath();
-        loadFromSystemConfig();
-        loadFromUserConfig();
-        loadFromSystemProperties();
-        loadFromEnvironment();
+            loadDefaults();
+            loadFromClasspath();
+            loadFromSystemConfig();
+            loadFromUserConfig();
+            loadFromSystemProperties();
+            loadFromEnvironment();
 
-        logger.info("Configuration reloaded");
+            logger.info("Configuration reloaded");
+        } finally {
+            lock.writeLock().unlock();
+        }
     }
 
     private void loadDefaults() {

@@ -14,6 +14,9 @@ import java.util.*;
 
 public class FastJson {
 
+    // CRITICAL FIX: Maximum JSON nesting depth to prevent stack overflow attacks
+    private static final int MAX_DEPTH = 100;
+
     /**
      * Serialize an object to JSON string.
      * Optimized for common types used in Python bridge.
@@ -242,7 +245,7 @@ public class FastJson {
         }
 
         String trimmed = json.trim();
-        return parseValue(trimmed, new int[]{0});
+        return parseValue(trimmed, new int[]{0}, 0);  // Start with depth=0
     }
 
     /**
@@ -250,9 +253,17 @@ public class FastJson {
      *
      * @param json JSON string
      * @param pos Position array (mutable)
+     * @param depth Current nesting depth
      * @return Parsed value
      */
-    private static Object parseValue(String json, int[] pos) {
+    private static Object parseValue(String json, int[] pos, int depth) {
+        // CRITICAL FIX: Check depth limit to prevent stack overflow
+        if (depth > MAX_DEPTH) {
+            throw new RuntimeException(
+                "JSON nesting too deep (max " + MAX_DEPTH + " levels). " +
+                "Possible DoS attack or corrupted data.");
+        }
+
         skipWhitespace(json, pos);
 
         if (pos[0] >= json.length()) {
@@ -262,9 +273,9 @@ public class FastJson {
         char c = json.charAt(pos[0]);
 
         if (c == '{') {
-            return parseObject(json, pos);
+            return parseObject(json, pos, depth + 1);  // Increment depth
         } else if (c == '[') {
-            return parseArray(json, pos);
+            return parseArray(json, pos, depth + 1);   // Increment depth
         } else if (c == '"') {
             return parseString(json, pos);
         } else if (c == 't' || c == 'f') {
@@ -282,7 +293,7 @@ public class FastJson {
         }
     }
 
-    private static Map<String, Object> parseObject(String json, int[] pos) {
+    private static Map<String, Object> parseObject(String json, int[] pos, int depth) {
         Map<String, Object> map = new LinkedHashMap<>();
         pos[0]++; // Skip '{'
 
@@ -302,8 +313,8 @@ public class FastJson {
             skipWhitespace(json, pos);
             pos[0]++; // Skip ':'
 
-            // Parse value
-            Object value = parseValue(json, pos);
+            // Parse value (pass depth)
+            Object value = parseValue(json, pos, depth);
             map.put(key, value);
 
             skipWhitespace(json, pos);
@@ -323,7 +334,7 @@ public class FastJson {
         return map;
     }
 
-    private static List<Object> parseArray(String json, int[] pos) {
+    private static List<Object> parseArray(String json, int[] pos, int depth) {
         List<Object> list = new ArrayList<>();
         pos[0]++; // Skip '['
 
@@ -335,7 +346,7 @@ public class FastJson {
         }
 
         while (pos[0] < json.length()) {
-            Object value = parseValue(json, pos);
+            Object value = parseValue(json, pos, depth);  // Pass depth
             list.add(value);
 
             skipWhitespace(json, pos);

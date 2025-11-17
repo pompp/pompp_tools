@@ -62,12 +62,85 @@ public class StructuredLogger {
     }
 
     /**
+     * CRITICAL FIX: Clear and remove ThreadLocal context for current thread.
+     *
+     * IMPORTANT: Must be called when done with logger in thread-pooled environments
+     * (application servers, executors, etc.) to prevent memory leaks.
+     *
+     * Recommended usage with try-finally:
+     * <pre>
+     * StructuredLogger logger = StructuredLogger.getLogger(MyClass.class);
+     * try {
+     *     logger.addContext("requestId", requestId);
+     *     // ... logging operations ...
+     * } finally {
+     *     logger.cleanup();  // Clean up ThreadLocal
+     * }
+     * </pre>
+     */
+    public void cleanup() {
+        context.get().clear();
+        context.remove();  // Critical: remove ThreadLocal value
+    }
+
+    /**
      * Remove a specific context key for the current thread.
      *
      * @param key Key to remove
      */
     public void removeContext(String key) {
         context.get().remove(key);
+    }
+
+    /**
+     * Create a scoped logging context that auto-cleans up.
+     * Recommended for use in thread-pooled environments.
+     *
+     * Usage with try-with-resources:
+     * <pre>
+     * try (LogContext ctx = logger.withContext()) {
+     *     ctx.add("requestId", "REQ-123");
+     *     ctx.add("user", "alice");
+     *     logger.info("Processing request");
+     * }  // Auto-cleanup
+     * </pre>
+     *
+     * @return AutoCloseable LogContext for safe ThreadLocal management
+     */
+    public LogContext withContext() {
+        return new LogContext(this);
+    }
+
+    /**
+     * Auto-closeable context for safe ThreadLocal management.
+     * Automatically cleans up ThreadLocal when closed.
+     */
+    public static class LogContext implements AutoCloseable {
+        private final StructuredLogger logger;
+
+        private LogContext(StructuredLogger logger) {
+            this.logger = logger;
+        }
+
+        /**
+         * Add a key-value pair to the context.
+         *
+         * @param key Context key
+         * @param value Context value
+         * @return this for chaining
+         */
+        public LogContext add(String key, Object value) {
+            logger.addContext(key, value);
+            return this;
+        }
+
+        /**
+         * Auto-cleanup when context is closed.
+         */
+        @Override
+        public void close() {
+            logger.cleanup();  // Clean up ThreadLocal
+        }
     }
 
     /**
