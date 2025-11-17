@@ -1,0 +1,64 @@
+# PomPP DSL v2.0 - Machine Learning Test
+# Tests model training, prediction, and evaluation
+
+PRINT 'PomPP DSL v2.0 - ML Feature Test\n'
+PRINT '=================================\n\n'
+
+# Test 1: Simple Linear Regression
+PRINT '=== Test 1: Linear Regression Model ===\n'
+
+# Create simple training data (power vs frequency)
+# Simulating: power = 50 + 0.05 * frequency
+$freq_data = [1000, 1500, 2000, 2500, 3000, 3500, 4000]
+$power_data = [100, 125, 150, 175, 200, 225, 250]
+
+PRINT 'Training linear model...\n'
+TRAIN MODEL power_freq_model LINEAR
+    FROM $freq_data
+    TARGET $power_data
+
+PRINT 'Model trained successfully!\n\n'
+
+# Test 2: Make predictions
+PRINT '=== Test 2: Making Predictions ===\n'
+
+$test_freq = [2200, 2800, 3200]
+PRINT 'Predicting power for frequencies: '
+PRINT $test_freq
+PRINT '\n'
+
+PREDICT $predicted_power USING power_freq_model WITH $test_freq
+
+PRINT 'Predicted power values: '
+PRINT $predicted_power
+PRINT '\n\n'
+
+# Test 3: Model evaluation
+PRINT '=== Test 3: Model Evaluation ===\n'
+
+EVALUATE power_freq_model ON $freq_data, $power_data METRICS R2, RMSE, MAE
+
+PRINT '\n'
+
+# Test 4: Save model
+PRINT '=== Test 4: Save/Load Model ===\n'
+
+$model_path = '/tmp/power_freq_model.pkl'
+PRINT 'Saving model to: '
+PRINT $model_path
+PRINT '\n'
+
+SAVE MODEL power_freq_model TO $model_path
+
+PRINT 'Model saved successfully!\n'
+
+# Test 5: Load model
+PRINT 'Loading model from: '
+PRINT $model_path
+PRINT '\n'
+
+LOAD MODEL loaded_model FROM $model_path
+
+PRINT 'Model loaded successfully!\n\n'
+
+PRINT '=== All ML Tests Complete! ===\n'
