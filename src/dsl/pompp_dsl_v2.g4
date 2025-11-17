@@ -25,13 +25,12 @@
 grammar pompp_dsl_v2;
 
 // Top-level program
-program : statement* EOF ;
+program : ( statement | NL )* EOF ;
 
 // All statement types
 statement
     : simpleStatement NL
     | blockStatement
-    | commentStatement
     ;
 
 simpleStatement

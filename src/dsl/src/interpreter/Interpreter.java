@@ -11,11 +11,8 @@ package interpreter;
 
 import java.util.*;
 import java.io.*;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 public class Interpreter {
-    private static final Logger logger = LoggerFactory.getLogger(Interpreter.class);
 
     private VariableStore variables;
     private ExpressionEvaluator evaluator;
@@ -38,7 +35,15 @@ public class Interpreter {
      */
     public void executePrint(Object expression) {
         Object value = evaluator.evaluate(expression);
-        System.out.print(value);
+        String output = value != null ? value.toString() : "null";
+
+        // Process escape sequences
+        output = output.replace("\\n", "\n")
+                      .replace("\\t", "\t")
+                      .replace("\\r", "\r")
+                      .replace("\\\\", "\\");
+
+        System.out.print(output);
     }
 
     /**
@@ -49,7 +54,7 @@ public class Interpreter {
         variables.setVariable(varName, value);
 
         if (debugMode) {
-            logger.debug("Assigned $" + varName + " = " + value);
+            // logger.debug("Assigned $" + varName + " = " + value);
         }
     }
 
@@ -87,7 +92,7 @@ public class Interpreter {
 
         objects.put(objectName, obj);
 
-        logger.info("Created " + type + " object: " + objectName);
+        // logger.info("Created " + type + " object: " + objectName);
     }
 
     /**
@@ -105,7 +110,7 @@ public class Interpreter {
         Map<String, Object> props = (Map<String, Object>) obj.get("properties");
         props.put(property, valueEval);
 
-        logger.info("Set " + objectName + "." + property + " = " + valueEval);
+        // logger.info("Set " + objectName + "." + property + " = " + valueEval);
     }
 
     /**
@@ -149,9 +154,9 @@ public class Interpreter {
      */
     public void executeDelete(String objectName) {
         if (objects.remove(objectName) != null) {
-            logger.info("Deleted object: " + objectName);
+            // logger.info("Deleted object: " + objectName);
         } else {
-            logger.warn("Object not found for deletion: " + objectName);
+            System.err.println("Object not found for deletion: " + objectName);
         }
     }
 
@@ -159,7 +164,7 @@ public class Interpreter {
      * Execute SUBMIT statement (stub)
      */
     public void executeSubmit(String objectName) {
-        logger.info("SUBMIT: " + objectName);
+        // logger.info("SUBMIT: " + objectName);
         // TODO: Implement actual job submission via scheduler
         System.out.println("Submitting job: " + objectName);
     }
@@ -169,7 +174,7 @@ public class Interpreter {
      */
     public void executeTrainModel(String modelName, String modelType,
                                    Object dataSource, Object target, Map<String, Object> options) {
-        logger.info("TRAIN MODEL: " + modelName + " (" + modelType + ")");
+        // logger.info("TRAIN MODEL: " + modelName + " (" + modelType + ")");
         // TODO: Call Python modeling module
         System.out.println("Training " + modelType + " model: " + modelName);
     }
@@ -178,7 +183,7 @@ public class Interpreter {
      * Execute PREDICT statement (stub)
      */
     public void executePred(String resultVar, String modelName, Object features) {
-        logger.info("PREDICT using " + modelName);
+        // logger.info("PREDICT using " + modelName);
         // TODO: Call Python modeling module
         // For now, set a dummy value
         variables.setVariable(resultVar, 0.0);
@@ -189,7 +194,7 @@ public class Interpreter {
      */
     public void executeSetFreq(String nodeSpec, Object freq, String unit) {
         double freqVal = ((Number) evaluator.evaluate(freq)).doubleValue();
-        logger.info("SET_FREQ " + nodeSpec + " " + freqVal + " " + unit);
+        // logger.info("SET_FREQ " + nodeSpec + " " + freqVal + " " + unit);
         // TODO: Call Python power control module
         System.out.println("Setting frequency: " + nodeSpec + " to " + freqVal + " " + unit);
     }
@@ -199,7 +204,7 @@ public class Interpreter {
      */
     public void executeSetPowerCap(String nodeSpec, String domain, Object power, String unit) {
         double powerVal = ((Number) evaluator.evaluate(power)).doubleValue();
-        logger.info("SET_POWER_CAP " + nodeSpec + " " + domain + " " + powerVal + " " + unit);
+        // logger.info("SET_POWER_CAP " + nodeSpec + " " + domain + " " + powerVal + " " + unit);
         // TODO: Call Python power control module
         System.out.println("Setting power cap: " + nodeSpec + " " + domain + " to " + powerVal + " " + unit);
     }
@@ -208,7 +213,7 @@ public class Interpreter {
      * Execute SET_GOVERNOR statement (stub)
      */
     public void executeSetGovernor(String nodeSpec, String governor) {
-        logger.info("SET_GOVERNOR " + nodeSpec + " " + governor);
+        // logger.info("SET_GOVERNOR " + nodeSpec + " " + governor);
         // TODO: Call Python power control module
         System.out.println("Setting governor: " + nodeSpec + " to " + governor);
     }
@@ -218,7 +223,7 @@ public class Interpreter {
      */
     public void executePlot(String plotType, Object xData, Object yData,
                             String title, String savePath) {
-        logger.info("PLOT " + plotType);
+        // logger.info("PLOT " + plotType);
         // TODO: Call Python visualization module
         System.out.println("Creating " + plotType + " plot: " + title);
         if (savePath != null) {
@@ -231,7 +236,7 @@ public class Interpreter {
      */
     public void executeSample(String metricType, String nodeSpec,
                               double interval, double duration, String resultVar) {
-        logger.info("SAMPLE " + metricType + " FROM " + nodeSpec);
+        // logger.info("SAMPLE " + metricType + " FROM " + nodeSpec);
         // TODO: Implement actual sampling
         // For now, create dummy data
         List<Double> data = new ArrayList<>();
@@ -245,7 +250,7 @@ public class Interpreter {
      * Execute AGGREGATE statement (stub)
      */
     public void executeAggregate(String dataVar, String function, String resultVar) {
-        logger.info("AGGREGATE " + dataVar + " USING " + function);
+        // logger.info("AGGREGATE " + dataVar + " USING " + function);
 
         Object data = variables.getValue(dataVar);
 

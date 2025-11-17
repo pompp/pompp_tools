@@ -216,7 +216,7 @@ public class ExpressionEvaluator {
     /**
      * Helper: Convert object to boolean
      */
-    private boolean toBoolean(Object obj) {
+    public boolean toBoolean(Object obj) {
         if (obj instanceof Boolean) {
             return (Boolean) obj;
         }
