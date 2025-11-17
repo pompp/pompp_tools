@@ -27,3 +27,4 @@ src/dsl/build/classes/
 src/dsl/build/generated/
 src/dsl/build/fatjar/
 src/dsl/build/*.jar
+myjob_submit.sh
