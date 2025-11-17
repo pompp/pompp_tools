@@ -112,9 +112,7 @@ PRINT ' W\n'
 IF ($capped_total_power < $power_budget) THEN
     PRINT 'Power requirement within budget\n'
     PRINT 'Proceeding with job submission...\n\n'
-
     SUBMIT benchmark_job
-
     PRINT '\nJob successfully configured and submitted!\n'
 ELSE
     $nodes_for_budget = $power_budget / $capped_power_per_node
