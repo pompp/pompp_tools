@@ -457,7 +457,7 @@ Property
     | 'WALLTIME'
     | 'QUEUE'
     | 'SCHEDULER'
-    | 'NODES'
+    | 'NUM_NODES'
     | 'POMPP_NPKGS_PER_NODE'
     | 'POMPP_NCORES_PER_PKG'
     | 'POMPP_TOTAL_NODES'

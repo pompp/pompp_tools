@@ -295,6 +295,21 @@ public class DSLVisitor extends pompp_dsl_v2BaseVisitor<Object> {
             return visit(ctx.primary());
         }
 
+        // Array literal
+        if (ctx.arrayLiteral() != null) {
+            return visitArrayLiteral(ctx.arrayLiteral());
+        }
+
+        // Dictionary literal
+        if (ctx.dictLiteral() != null) {
+            return visitDictLiteral(ctx.dictLiteral());
+        }
+
+        // Function call
+        if (ctx.functionCall() != null) {
+            return visit(ctx.functionCall());
+        }
+
         // Binary operators
         if (ctx.expression().size() == 2) {
             Object left = visit(ctx.expression(0));
@@ -363,6 +378,35 @@ public class DSLVisitor extends pompp_dsl_v2BaseVisitor<Object> {
         }
 
         return ctx.getText();
+    }
+
+    @Override
+    public Object visitArrayLiteral(pompp_dsl_v2Parser.ArrayLiteralContext ctx) {
+        List<Object> array = new ArrayList<>();
+
+        if (ctx.expression() != null) {
+            for (pompp_dsl_v2Parser.ExpressionContext exprCtx : ctx.expression()) {
+                Object value = visit(exprCtx);
+                array.add(value);
+            }
+        }
+
+        return array;
+    }
+
+    @Override
+    public Object visitDictLiteral(pompp_dsl_v2Parser.DictLiteralContext ctx) {
+        Map<String, Object> dict = new HashMap<>();
+
+        if (ctx.dictEntry() != null) {
+            for (pompp_dsl_v2Parser.DictEntryContext entryCtx : ctx.dictEntry()) {
+                Object key = visit(entryCtx.expression(0));
+                Object value = visit(entryCtx.expression(1));
+                dict.put(key.toString(), value);
+            }
+        }
+
+        return dict;
     }
 
     // Helper methods

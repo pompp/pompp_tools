@@ -229,8 +229,8 @@ public class Interpreter {
             script.append("#!/bin/bash\n");
             script.append("#SBATCH --job-name=").append(props.getOrDefault("JOB_NAME", jobName)).append("\n");
 
-            if (props.containsKey("NODES")) {
-                script.append("#SBATCH --nodes=").append(props.get("NODES")).append("\n");
+            if (props.containsKey("NUM_NODES")) {
+                script.append("#SBATCH --nodes=").append(props.get("NUM_NODES")).append("\n");
             }
 
             if (props.containsKey("NUM_OF_THREADS")) {
@@ -254,8 +254,8 @@ public class Interpreter {
             script.append("#!/bin/bash\n");
             script.append("#PBS -N ").append(props.getOrDefault("JOB_NAME", jobName)).append("\n");
 
-            if (props.containsKey("NODES")) {
-                String nodes = props.get("NODES").toString();
+            if (props.containsKey("NUM_NODES")) {
+                String nodes = props.get("NUM_NODES").toString();
                 script.append("#PBS -l select=").append(nodes).append("\n");
             }
 

@@ -1,0 +1,23 @@
+# Test Array Literals
+
+PRINT 'Testing array literals\n\n'
+
+# Simple array
+$numbers = [1, 2, 3, 4, 5]
+PRINT 'Array: '
+PRINT $numbers
+PRINT '\n'
+
+# Array with mixed types
+$mixed = [10, 20.5, 'hello', TRUE]
+PRINT 'Mixed array: '
+PRINT $mixed
+PRINT '\n'
+
+# Dictionary
+$config = {name: 'cluster1', nodes: 16, power: 150.5}
+PRINT 'Dictionary: '
+PRINT $config
+PRINT '\n\n'
+
+PRINT 'Array and dictionary literals work!\n'
