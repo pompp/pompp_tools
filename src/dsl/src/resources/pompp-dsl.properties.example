@@ -1,0 +1,121 @@
+# POMPP DSL v2.0 Configuration File
+#
+# This file shows all available configuration options with their default values.
+# Copy this file to one of the following locations (in order of precedence):
+#   1. /etc/pompp-dsl/pompp-dsl.properties (system-wide)
+#   2. ~/.pompp-dsl.properties (user-specific)
+#   3. src/dsl/src/resources/pompp-dsl.properties (bundled with application)
+#
+# You can also override any setting using:
+#   - System properties: -Dpompp.python.timeout.seconds=600
+#   - Environment variables: export POMPP_PYTHON_TIMEOUT_SECONDS=600
+
+# ==============================================================================
+# Python Integration Settings
+# ==============================================================================
+
+# Python command to use (python3, python, or full path)
+python.command=python3
+
+# Timeout for Python script execution (seconds)
+# Default: 300 (5 minutes)
+python.timeout.seconds=300
+
+# Enable/disable Python integration
+# Set to false if Python modules are not needed
+python.enabled=true
+
+# ==============================================================================
+# Scheduler Settings
+# ==============================================================================
+
+# Timeout for scheduler commands (seconds)
+# Default: 60 (1 minute)
+scheduler.timeout.seconds=60
+
+# ==============================================================================
+# Job Validation Settings
+# ==============================================================================
+
+# Maximum number of nodes allowed per job
+# Default: 10000
+job.validation.max_nodes=10000
+
+# Maximum number of threads allowed per job
+# Default: 10000
+job.validation.max_threads=10000
+
+# ==============================================================================
+# Output Settings
+# ==============================================================================
+
+# Maximum output size for processes (MB)
+# Default: 10 MB
+output.max_size_mb=10
+
+# ==============================================================================
+# Metrics and Monitoring
+# ==============================================================================
+
+# Enable metrics collection
+# Default: false (disabled for development)
+metrics.enabled=false
+
+# Port for metrics endpoint (if enabled)
+# Default: 9090
+metrics.port=9090
+
+# Metrics format: prometheus or json
+# Default: prometheus
+metrics.format=prometheus
+
+# ==============================================================================
+# Logging Settings
+# ==============================================================================
+
+# Log level: SEVERE, WARNING, INFO, FINE, FINER, FINEST
+# Default: INFO
+log.level=INFO
+
+# Log directory
+# Default: /var/log/pompp
+log.dir=/var/log/pompp
+
+# ==============================================================================
+# Performance Settings
+# ==============================================================================
+
+# Enable variable store caching
+# Default: true
+cache.enabled=true
+
+# Cache size (number of cached variables)
+# Default: 1000
+cache.size=1000
+
+# ==============================================================================
+# Example Configurations for Different Environments
+# ==============================================================================
+
+# Development Environment:
+# log.level=FINE
+# metrics.enabled=false
+# python.enabled=true
+
+# Production Environment:
+# log.level=WARNING
+# metrics.enabled=true
+# metrics.port=9090
+# python.timeout.seconds=600
+# scheduler.timeout.seconds=120
+# output.max_size_mb=50
+
+# High-Performance Environment:
+# cache.enabled=true
+# cache.size=10000
+# python.timeout.seconds=1800
+# job.validation.max_nodes=100000
+
+# Restricted Environment (no Python):
+# python.enabled=false
+# log.level=WARNING

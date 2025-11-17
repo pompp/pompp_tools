@@ -57,7 +57,7 @@ public class PythonBridge {
         // Set environment variables for parameters
         Map<String, String> env = pb.environment();
         try {
-            env.put("POMPP_PARAMS", SimpleJson.toJson(params));
+            env.put("POMPP_PARAMS", FastJson.toJson(params));
             env.put("PYTHONPATH", scriptsPath + ":" + env.getOrDefault("PYTHONPATH", ""));
         } catch (Exception e) {
             logger.log(Level.SEVERE, "Failed to serialize parameters to JSON", e);
