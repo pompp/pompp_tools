@@ -99,58 +99,79 @@ public class DSLVisitor extends pompp_dsl_v2BaseVisitor<Object> {
         return null;
     }
 
+    /**
+     * Represents a conditional block (IF, ELSE IF, or ELSE)
+     */
+    private static class ConditionalBlock {
+        Object condition; // null for ELSE block
+        List<pompp_dsl_v2Parser.StatementContext> statements;
+
+        ConditionalBlock(Object condition) {
+            this.condition = condition;
+            this.statements = new ArrayList<>();
+        }
+    }
+
     @Override
     public Object visitConditionalStatement(pompp_dsl_v2Parser.ConditionalStatementContext ctx) {
-        // Evaluate main IF condition
-        Object conditionValue = visit(ctx.expression(0));
-        boolean condition = toBoolean(conditionValue);
-
-        // Find statement blocks by walking the parse tree
-        List<pompp_dsl_v2Parser.StatementContext> thenStatements = new ArrayList<>();
-        List<pompp_dsl_v2Parser.StatementContext> elseStatements = new ArrayList<>();
-
-        boolean inThenBlock = false;
-        boolean inElseBlock = false;
-        boolean foundElse = false;
+        // Parse all conditional blocks (IF, ELSE IF, ELSE)
+        List<ConditionalBlock> blocks = new ArrayList<>();
+        ConditionalBlock currentBlock = null;
+        int expressionIndex = 0;
 
         for (int i = 0; i < ctx.getChildCount(); i++) {
             ParseTree child = ctx.getChild(i);
             String text = child.getText();
 
-            if (text.equals("THEN")) {
-                inThenBlock = true;
-                inElseBlock = false;
-            } else if (text.equals("ELSE") && !foundElse) {
-                // Check if next child is "IF" for ELSE IF
+            if (text.equals("IF")) {
+                // Start new IF or ELSE IF block
+                if (expressionIndex < ctx.expression().size()) {
+                    Object condition = visit(ctx.expression(expressionIndex));
+                    currentBlock = new ConditionalBlock(condition);
+                    blocks.add(currentBlock);
+                    expressionIndex++;
+                }
+            } else if (text.equals("THEN")) {
+                // Continue - THEN just marks the start of the block body
+                continue;
+            } else if (text.equals("ELSE")) {
+                // Check if this is ELSE IF or final ELSE
                 if (i + 1 < ctx.getChildCount() && ctx.getChild(i + 1).getText().equals("IF")) {
-                    // ELSE IF - skip for now (TODO: implement)
-                    foundElse = false;
+                    // ELSE IF - the IF will be handled in next iteration
+                    currentBlock = null;
                 } else {
-                    // Final ELSE block
-                    inThenBlock = false;
-                    inElseBlock = true;
-                    foundElse = true;
+                    // Final ELSE block with no condition
+                    currentBlock = new ConditionalBlock(null);
+                    blocks.add(currentBlock);
                 }
             } else if (text.equals("END")) {
-                inThenBlock = false;
-                inElseBlock = false;
+                // End of conditional statement
+                currentBlock = null;
             } else if (child instanceof pompp_dsl_v2Parser.StatementContext) {
-                if (inThenBlock) {
-                    thenStatements.add((pompp_dsl_v2Parser.StatementContext) child);
-                } else if (inElseBlock) {
-                    elseStatements.add((pompp_dsl_v2Parser.StatementContext) child);
+                // Add statement to current block
+                if (currentBlock != null) {
+                    currentBlock.statements.add((pompp_dsl_v2Parser.StatementContext) child);
                 }
             }
         }
 
-        // Execute appropriate block
-        if (condition) {
-            for (pompp_dsl_v2Parser.StatementContext stmt : thenStatements) {
-                visit(stmt);
-            }
-        } else {
-            for (pompp_dsl_v2Parser.StatementContext stmt : elseStatements) {
-                visit(stmt);
+        // Execute the first block whose condition is true
+        for (ConditionalBlock block : blocks) {
+            if (block.condition == null) {
+                // ELSE block - always execute if reached
+                for (pompp_dsl_v2Parser.StatementContext stmt : block.statements) {
+                    visit(stmt);
+                }
+                break;
+            } else {
+                // IF or ELSE IF block - check condition
+                boolean condition = toBoolean(block.condition);
+                if (condition) {
+                    for (pompp_dsl_v2Parser.StatementContext stmt : block.statements) {
+                        visit(stmt);
+                    }
+                    break; // Don't evaluate remaining blocks
+                }
             }
         }
 

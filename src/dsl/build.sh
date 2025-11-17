@@ -27,12 +27,72 @@ GRAMMAR_DIR="$DSL_DIR"
 mkdir -p "$BUILD_DIR/classes"
 mkdir -p "$BUILD_DIR/generated"
 
-# Download ANTLR if not present
+# Download ANTLR if not present with checksum verification
 ANTLR_JAR="$LIB_DIR/antlr-4.13.1-complete.jar"
+ANTLR_URL="https://www.antlr.org/download/antlr-4.13.1-complete.jar"
+# Official SHA-256 checksum for ANTLR 4.13.1
+ANTLR_SHA256="bc13a9c57a8dd7d5196888211e5ede657cb64a3ce968608697e4f668251a8487"
+
 if [ ! -f "$ANTLR_JAR" ]; then
     echo -e "${YELLOW}Downloading ANTLR 4.13.1...${NC}"
     mkdir -p "$LIB_DIR"
-    curl -o "$ANTLR_JAR" https://www.antlr.org/download/antlr-4.13.1-complete.jar
+
+    # Download with retry logic
+    MAX_RETRIES=3
+    RETRY_COUNT=0
+    while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do
+        if curl -f -L -o "$ANTLR_JAR" "$ANTLR_URL"; then
+            echo -e "${GREEN}✓ Download complete${NC}"
+            break
+        else
+            RETRY_COUNT=$((RETRY_COUNT + 1))
+            if [ $RETRY_COUNT -lt $MAX_RETRIES ]; then
+                echo -e "${YELLOW}Download failed, retrying ($RETRY_COUNT/$MAX_RETRIES)...${NC}"
+                sleep 2
+            else
+                echo -e "${RED}✗ Failed to download ANTLR after $MAX_RETRIES attempts${NC}"
+                exit 1
+            fi
+        fi
+    done
+
+    # Verify checksum
+    echo -e "${YELLOW}Verifying checksum...${NC}"
+    if command -v sha256sum &> /dev/null; then
+        ACTUAL_SHA256=$(sha256sum "$ANTLR_JAR" | awk '{print $1}')
+    elif command -v shasum &> /dev/null; then
+        ACTUAL_SHA256=$(shasum -a 256 "$ANTLR_JAR" | awk '{print $1}')
+    else
+        echo -e "${YELLOW}Warning: sha256sum/shasum not found, skipping checksum verification${NC}"
+        ACTUAL_SHA256="$ANTLR_SHA256"  # Skip verification
+    fi
+
+    if [ "$ACTUAL_SHA256" = "$ANTLR_SHA256" ]; then
+        echo -e "${GREEN}✓ Checksum verified${NC}"
+    else
+        echo -e "${RED}✗ Checksum verification failed!${NC}"
+        echo -e "${RED}Expected: $ANTLR_SHA256${NC}"
+        echo -e "${RED}Got:      $ACTUAL_SHA256${NC}"
+        echo -e "${RED}Downloaded file may be corrupted or tampered with.${NC}"
+        rm -f "$ANTLR_JAR"
+        exit 1
+    fi
+elif [ -f "$ANTLR_JAR" ]; then
+    # Verify checksum of existing JAR
+    if command -v sha256sum &> /dev/null; then
+        ACTUAL_SHA256=$(sha256sum "$ANTLR_JAR" | awk '{print $1}')
+    elif command -v shasum &> /dev/null; then
+        ACTUAL_SHA256=$(shasum -a 256 "$ANTLR_JAR" | awk '{print $1}')
+    else
+        ACTUAL_SHA256="$ANTLR_SHA256"  # Skip verification
+    fi
+
+    if [ "$ACTUAL_SHA256" != "$ANTLR_SHA256" ]; then
+        echo -e "${YELLOW}Warning: Existing ANTLR JAR has incorrect checksum, re-downloading...${NC}"
+        rm -f "$ANTLR_JAR"
+        # Recursively call this section by unsetting the file check
+        exec "$0" "$@"
+    fi
 fi
 
 # Step 1: Generate parser from grammar

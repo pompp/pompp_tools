@@ -4,23 +4,40 @@
 #  * research project supported by the JST, CREST research program.
 #  * The copyrights for code used under license from other parties are
 #  * included in the corresponding files.
-#  * 
-#  * Copyright (c) 2017, The PomPP research team.
+#  *
+#  * Copyright (c) 2017-2024, The PomPP research team.
 #  */
 
-.SUFFIXES: .g4 .java .class .jar
-.PHONY: all clean
+# DEPRECATED: This Makefile is for the legacy DSL v1.0 build system.
+#
+# For DSL v2.0, please use the modern build system instead:
+#   ./build.sh         - Build the project
+#   ./build-fatjar.sh  - Build fat JAR with all dependencies
+#
+# The legacy Makefile will not work with DSL v2.0 due to:
+#   - Missing ANTLR JAR in classpath
+#   - Incompatible grammar file (pompp_dsl.g4 vs pompp_dsl_v2.g4)
+#   - Different directory structure
+#
+# If you need to use Make, consider creating a new Makefile that wraps build.sh
 
-all: pompp_dsl.jar
+.PHONY: all clean help
 
-pompp_dsl.jar: pompp_dsl.class
-	jar cvf ./jar/pompp_dsl.jar ./class ./src ./*.java
+help:
+	@echo "===================================================================="
+	@echo "DEPRECATED: This Makefile is for legacy DSL v1.0"
+	@echo "===================================================================="
+	@echo ""
+	@echo "For DSL v2.0, please use:"
+	@echo "  ./build.sh         - Build the project"
+	@echo "  ./build-fatjar.sh  - Build fat JAR with all dependencies"
+	@echo ""
+	@echo "Documentation: See README.md for build instructions"
+	@echo "===================================================================="
+	@exit 1
 
-pompp_dsl.class: pompp_dsl.tokens
-	javac -Xlint:deprecation ./*.java ./src/*.java -d ./class
-
-pompp_dsl.tokens: pompp_dsl.g4
-	java org.antlr.v4.Tool pompp_dsl.g4
+all: help
 
 clean:
-	rm -rf ./*.java ./*.tokens ./class/* *.jar
+	@echo "For DSL v2.0, please use: ./build.sh clean"
+	@exit 1

@@ -11,63 +11,153 @@ package bridge;
 
 import java.io.*;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+import java.util.logging.*;
 
 public class PythonBridge {
     private static final String PYTHON_CMD = "python3";
-    private boolean debug = false;
+    private static final int PROCESS_TIMEOUT_SECONDS = 300; // 5 minutes
+    private static final int MAX_OUTPUT_SIZE = 10_000_000; // 10MB
+    private static final Logger logger = Logger.getLogger(PythonBridge.class.getName());
 
-    private String scriptsPath;
+    private volatile boolean debug = false;
+    private final String scriptsPath;
 
     public PythonBridge(String scriptsPath) {
         this.scriptsPath = scriptsPath;
     }
 
     /**
-     * Execute Python script and return result
+     * Execute Python script and return result.
+     *
+     * @param script Python code to execute
+     * @param params Parameters to pass to Python via environment
+     * @return Output from Python script
+     * @throws IOException if process execution fails
+     * @throws RuntimeException if Python script fails or times out
      */
-    private String executePython(String script, Map<String, Object> params) throws IOException {
+    private synchronized String executePython(String script, Map<String, Object> params) throws IOException {
+        if (script == null || script.trim().isEmpty()) {
+            throw new IllegalArgumentException("Python script cannot be null or empty");
+        }
+        if (params == null) {
+            params = new HashMap<>();
+        }
+
         List<String> command = new ArrayList<>();
         command.add(PYTHON_CMD);
         command.add("-c");
         command.add(script);
 
         ProcessBuilder pb = new ProcessBuilder(command);
-        pb.redirectErrorStream(true);
+        // Don't merge error stream - capture separately
+        pb.redirectErrorStream(false);
 
         // Set environment variables for parameters
         Map<String, String> env = pb.environment();
-        env.put("POMPP_PARAMS", SimpleJson.toJson(params));
-        env.put("PYTHONPATH", scriptsPath + ":" + env.getOrDefault("PYTHONPATH", ""));
+        try {
+            env.put("POMPP_PARAMS", SimpleJson.toJson(params));
+            env.put("PYTHONPATH", scriptsPath + ":" + env.getOrDefault("PYTHONPATH", ""));
+        } catch (Exception e) {
+            logger.log(Level.SEVERE, "Failed to serialize parameters to JSON", e);
+            throw new RuntimeException("Failed to serialize parameters: " + e.getMessage(), e);
+        }
 
         if (debug) {
-            System.err.println("Executing Python: " + script.substring(0, Math.min(50, script.length())));
+            logger.info("Executing Python: " + script.substring(0, Math.min(50, script.length())));
         }
 
-        Process process = pb.start();
-
-        // Read output
-        StringBuilder output = new StringBuilder();
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(process.getInputStream()))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                output.append(line).append("\n");
-            }
-        }
-
+        Process process = null;
         try {
-            int exitCode = process.waitFor();
-            if (exitCode != 0) {
-                throw new RuntimeException("Python script failed with exit code " + exitCode +
-                                         "\nOutput: " + output.toString());
+            process = pb.start();
+
+            // Read stdout and stderr separately
+            final Process finalProcess = process;
+            StringBuilder output = new StringBuilder();
+            StringBuilder errorOutput = new StringBuilder();
+
+            // Read stdout
+            Thread stdoutReader = new Thread(() -> {
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(finalProcess.getInputStream()))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        if (output.length() + line.length() > MAX_OUTPUT_SIZE) {
+                            logger.warning("Process output exceeded maximum size limit");
+                            break;
+                        }
+                        output.append(line).append("\n");
+                    }
+                } catch (IOException e) {
+                    logger.log(Level.WARNING, "Error reading process stdout", e);
+                }
+            });
+
+            // Read stderr
+            Thread stderrReader = new Thread(() -> {
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(finalProcess.getErrorStream()))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        if (errorOutput.length() + line.length() > MAX_OUTPUT_SIZE) {
+                            logger.warning("Process error output exceeded maximum size limit");
+                            break;
+                        }
+                        errorOutput.append(line).append("\n");
+                    }
+                } catch (IOException e) {
+                    logger.log(Level.WARNING, "Error reading process stderr", e);
+                }
+            });
+
+            stdoutReader.start();
+            stderrReader.start();
+
+            // Wait for process with timeout
+            boolean finished = process.waitFor(PROCESS_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+
+            if (!finished) {
+                logger.severe("Python process timed out after " + PROCESS_TIMEOUT_SECONDS + " seconds");
+                process.destroyForcibly();
+                throw new RuntimeException("Python execution timed out after " + PROCESS_TIMEOUT_SECONDS + " seconds");
             }
+
+            // Wait for reader threads to finish
+            stdoutReader.join(5000);
+            stderrReader.join(5000);
+
+            int exitCode = process.exitValue();
+            if (exitCode != 0) {
+                String errorMsg = "Python script failed with exit code " + exitCode;
+                if (errorOutput.length() > 0) {
+                    errorMsg += "\nError output: " + errorOutput.toString();
+                }
+                if (output.length() > 0) {
+                    errorMsg += "\nStandard output: " + output.toString();
+                }
+                logger.severe(errorMsg);
+                throw new RuntimeException(errorMsg);
+            }
+
+            return output.toString().trim();
+
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            logger.log(Level.SEVERE, "Python execution interrupted", e);
             throw new RuntimeException("Python execution interrupted", e);
+        } finally {
+            // Ensure process is always destroyed
+            if (process != null && process.isAlive()) {
+                process.destroyForcibly();
+                try {
+                    process.waitFor(5, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    logger.warning("Interrupted while waiting for process cleanup");
+                }
+            }
         }
-
-        return output.toString().trim();
     }
 
     /**
@@ -294,22 +384,78 @@ public class PythonBridge {
     }
 
     /**
-     * Sample metrics
+     * Sample metrics from nodes.
+     *
+     * @param metricType Type of metric to sample (power, energy, etc.)
+     * @param nodeSpec Node specification
+     * @param interval Sampling interval in seconds
+     * @param duration Total duration in seconds
+     * @return List of sampled metric values
+     * @throws RuntimeException if sampling fails
      */
     public List<Double> sampleMetrics(String metricType, String nodeSpec,
                                       double interval, double duration) {
-        // logger.info("Sampling {} from {}", metricType, nodeSpec);
+        logger.info("Sampling " + metricType + " from " + nodeSpec);
 
-        // For now, return simulated data
-        // TODO: Implement actual sampling via Python
-        List<Double> data = new ArrayList<>();
-        int numSamples = (int) (duration / interval);
-        Random random = new Random();
+        String script = String.format(
+            "import sys\n" +
+            "import json\n" +
+            "import os\n" +
+            "import time\n" +
+            "sys.path.insert(0, '%s')\n" +
+            "from monitoring import MetricSampler, MetricType\n" +
+            "\n" +
+            "params = json.loads(os.environ['POMPP_PARAMS'])\n" +
+            "sampler = MetricSampler()\n" +
+            "metric_type = MetricType[params['metric_type'].upper()]\n" +
+            "\n" +
+            "samples = sampler.sample(\n" +
+            "    metric_type,\n" +
+            "    params['node_spec'],\n" +
+            "    params['interval'],\n" +
+            "    params['duration']\n" +
+            ")\n" +
+            "\n" +
+            "print(json.dumps(samples))\n",
+            scriptsPath
+        );
 
-        for (int i = 0; i < numSamples; i++) {
-            data.add(100.0 + random.nextDouble() * 50.0);
+        Map<String, Object> params = new HashMap<>();
+        params.put("metric_type", metricType);
+        params.put("node_spec", nodeSpec);
+        params.put("interval", interval);
+        params.put("duration", duration);
+
+        try {
+            String result = executePython(script, params);
+            // Parse JSON array result
+            String[] values = result.replace("[", "").replace("]", "").split(",");
+            List<Double> data = new ArrayList<>();
+            for (String val : values) {
+                data.add(Double.parseDouble(val.trim()));
+            }
+            return data;
+        } catch (IOException e) {
+            logger.log(Level.SEVERE, "Failed to sample metrics", e);
+            throw new RuntimeException("Metric sampling failed: " + e.getMessage(), e);
         }
+    }
 
-        return data;
+    /**
+     * Enable or disable debug mode.
+     *
+     * @param debug true to enable debug logging
+     */
+    public void setDebug(boolean debug) {
+        this.debug = debug;
+    }
+
+    /**
+     * Get debug mode status.
+     *
+     * @return true if debug mode is enabled
+     */
+    public boolean isDebug() {
+        return debug;
     }
 }
