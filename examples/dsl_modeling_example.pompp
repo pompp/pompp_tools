@@ -1,0 +1,260 @@
+# =============================================================================
+# PomPP DSL v2.0 - Modeling and Optimization Example
+# =============================================================================
+# This example demonstrates:
+# - Linear and polynomial modeling
+# - Power/performance prediction
+# - Model comparison
+# - Power knob manipulation based on model predictions
+# - Visualization of results
+# =============================================================================
+
+# Configuration variables
+$numNodes = 16
+$coresPerNode = 48
+$baseFreq = 2400.0
+$minFreq = 1200.0
+$maxFreq = 3600.0
+
+PRINT 'Starting Power/Performance Modeling Workflow'
+PRINT 'Configuration:'
+PRINT '  Nodes: '
+PRINT $numNodes
+PRINT '  Cores per node: '
+PRINT $coresPerNode
+
+# =============================================================================
+# Phase 1: Calibration - Collect training data
+# =============================================================================
+
+PRINT 'Phase 1: Collecting calibration data...'
+
+# Create arrays to store measurements
+$freqSamples = []
+$powerSamples = []
+$perfSamples = []
+
+# Sweep through different frequencies
+$freqStep = 200.0
+LOOP $freq IN $minFreq -> $maxFreq DO
+    # Check if frequency is a multiple of step
+    $remainder = $freq % $freqStep
+    IF ($remainder == 0) THEN
+        PRINT 'Testing frequency: '
+        PRINT $freq
+        PRINT ' MHz'
+
+        # Set frequency across all nodes
+        SET_FREQ ALL_NODES $freq MHZ
+
+        # Run benchmark job
+        CREATE JOB calib_job_$freq
+        SET calib_job_$freq POMPP_TOTAL_NODES $numNodes
+        SET calib_job_$freq NUM_OF_THREADS ($numNodes * $coresPerNode)
+        SET calib_job_$freq EXEC_PATH '/home/user/benchmark/hpcg'
+        SET calib_job_$freq ELAPSED_TIME 60
+        SUBMIT calib_job_$freq
+
+        # Collect metrics (simulated - would actually read from job output)
+        SAMPLE POWER FROM ALL_NODES DURATION 60 INTO $powerData
+        SAMPLE PERFORMANCE FROM ALL_NODES DURATION 60 INTO $perfData
+
+        # Aggregate and store
+        AGGREGATE $powerData USING MEAN INTO $avgPower
+        AGGREGATE $perfData USING MEAN INTO $avgPerf
+
+        # Store samples (syntax: append to array)
+        $freqSamples = $freqSamples + [$freq]
+        $powerSamples = $powerSamples + [$avgPower]
+        $perfSamples = $perfSamples + [$avgPerf]
+    END IF
+END LOOP
+
+PRINT 'Calibration complete. Collected '
+PRINT $freqSamples.length
+PRINT ' samples'
+
+# =============================================================================
+# Phase 2: Model Training
+# =============================================================================
+
+PRINT 'Phase 2: Training predictive models...'
+
+# Prepare features and targets
+$features = {
+    'frequency': $freqSamples
+}
+$powerTarget = $powerSamples
+$perfTarget = $perfSamples
+
+# Train linear model for power prediction
+CREATE MODEL powerLinearModel
+TRAIN MODEL powerLinearModel LINEAR FROM $features TARGET $powerTarget
+
+# Train polynomial model for better accuracy
+CREATE MODEL powerPolyModel
+TRAIN MODEL powerPolyModel POLYNOMIAL DEGREE 2 FROM $features TARGET $powerTarget
+
+# Train Random Forest for performance prediction
+CREATE MODEL perfRFModel
+TRAIN MODEL perfRFModel RF FROM $features TARGET $perfTarget OPTIONS {
+    n_estimators = 100,
+    max_depth = 10
+}
+
+# Evaluate models
+PRINT 'Evaluating power models...'
+EVALUATE powerLinearModel ON $features METRICS R2, RMSE, MAE
+EVALUATE powerPolyModel ON $features METRICS R2, RMSE, MAE
+
+# Compare models
+COMPARE MODELS powerLinearModel, powerPolyModel ON $features SHOW ALL
+
+# Save best model
+SAVE MODEL powerPolyModel TO '/home/user/models/power_model.pkl'
+
+PRINT 'Models trained and saved'
+
+# =============================================================================
+# Phase 3: Optimization - Find optimal frequency
+# =============================================================================
+
+PRINT 'Phase 3: Finding optimal operating point...'
+
+# Performance constraint
+$minAcceptablePerf = 100.0  # GFLOPS
+
+# Find frequency that minimizes power while meeting performance constraint
+$optimalFreq = $minFreq
+$minPower = 999999.0
+
+LOOP $testFreq IN $minFreq -> $maxFreq DO
+    $testStep = $testFreq % 100.0
+    IF ($testStep == 0) THEN
+        # Predict power and performance
+        $testFeatures = { 'frequency': $testFreq }
+        PREDICT $predPower USING powerPolyModel WITH $testFeatures
+        PREDICT $predPerf USING perfRFModel WITH $testFeatures
+
+        # Check if meets constraint
+        IF ($predPerf >= $minAcceptablePerf) THEN
+            IF ($predPower < $minPower) THEN
+                $minPower = $predPower
+                $optimalFreq = $testFreq
+            END IF
+        END IF
+    END IF
+END LOOP
+
+PRINT 'Optimal frequency found: '
+PRINT $optimalFreq
+PRINT ' MHz'
+PRINT 'Predicted power: '
+PRINT $minPower
+PRINT ' W'
+
+# =============================================================================
+# Phase 4: Apply Optimal Configuration
+# =============================================================================
+
+PRINT 'Phase 4: Applying optimal configuration...'
+
+# Set optimal frequency
+SET_FREQ ALL_NODES $optimalFreq MHZ
+
+# Calculate corresponding power cap (with 5% margin)
+$powerCap = $minPower * 1.05
+
+# Set RAPL power cap
+SET_POWER_CAP ALL_NODES PKG $powerCap WATTS
+
+# Set governor to userspace for fixed frequency
+SET_GOVERNOR ALL_NODES USERSPACE
+
+PRINT 'Configuration applied successfully'
+
+# =============================================================================
+# Phase 5: Validation Run
+# =============================================================================
+
+PRINT 'Phase 5: Running validation workload...'
+
+CREATE JOB production_job
+SET production_job POMPP_TOTAL_NODES $numNodes
+SET production_job NUM_OF_THREADS ($numNodes * $coresPerNode)
+SET production_job EXEC_PATH '/home/user/apps/production'
+SET production_job CONTROL_MODE 'RAPL'
+SET production_job POMPP_PKG_TDP $powerCap
+
+SUBMIT production_job
+
+# Monitor during execution
+MONITOR POWER FROM ALL_NODES DO
+    COLLECT POWER, PERFORMANCE INTO $runtime_metrics
+
+    # Check if power exceeds limit
+    AGGREGATE $runtime_metrics.power USING MAX INTO $maxPower
+    IF ($maxPower > $powerCap * 1.1) THEN
+        PRINT 'WARNING: Power exceeding limit!'
+        # Reduce frequency
+        $newFreq = $optimalFreq * 0.95
+        SET_FREQ ALL_NODES $newFreq MHZ
+    END IF
+END MONITOR
+
+PRINT 'Production run complete'
+
+# =============================================================================
+# Phase 6: Visualization
+# =============================================================================
+
+PRINT 'Phase 6: Generating visualizations...'
+
+# Plot power vs frequency
+PLOT SCATTER $freqSamples VS $powerSamples
+    TITLE 'Power Consumption vs Frequency'
+    SAVE '/home/user/results/power_vs_freq.png'
+
+# Plot performance vs frequency
+PLOT SCATTER $freqSamples VS $perfSamples
+    TITLE 'Performance vs Frequency'
+    SAVE '/home/user/results/perf_vs_freq.png'
+
+# Pareto frontier (minimize power, maximize performance)
+PLOT PARETO $powerSamples VS $perfSamples
+    TITLE 'Pareto Frontier: Performance vs Power'
+    SAVE '/home/user/results/pareto.png'
+
+# Power distribution histogram
+PLOT HISTOGRAM $powerSamples
+    TITLE 'Power Distribution'
+    SAVE '/home/user/results/power_hist.png'
+
+# Create dashboard
+DASHBOARD power_dashboard WITH
+    LINE $runtime_metrics.time VS $runtime_metrics.power,
+    SCATTER $freqSamples VS $powerSamples,
+    METRIC $optimalFreq,
+    GAUGE $maxPower
+LAYOUT GRID 2x2 REFRESH 5
+
+# Export data
+EXPORT $features TO '/home/user/results/calibration_data.csv' FORMAT CSV
+EXPORT $runtime_metrics TO '/home/user/results/runtime_data.json' FORMAT JSON
+
+PRINT 'Visualizations saved'
+
+# =============================================================================
+# Workflow Complete
+# =============================================================================
+
+PRINT 'Modeling and optimization workflow complete!'
+PRINT 'Summary:'
+PRINT '  Optimal frequency: '
+PRINT $optimalFreq
+PRINT ' MHz'
+PRINT '  Power cap: '
+PRINT $powerCap
+PRINT ' W'
+PRINT '  Models trained: 3'
+PRINT '  Visualizations created: 4'

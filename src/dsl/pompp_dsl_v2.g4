@@ -15,7 +15,10 @@
 // - Variables and expressions
 // - Conditional statements (IF/ELSE)
 // - Enhanced loop syntax with named variables
-// - String interpolation
+// - Modeling: TRAIN, PREDICT, EVALUATE (linear, polynomial, ML)
+// - Power knobs: SET_FREQ, SET_POWER_CAP, SET_GOVERNOR
+// - Visualization: PLOT, CHART, DASHBOARD
+// - Data collection: SAMPLE, MONITOR
 // - Better error handling
 // - Function/procedure definitions
 
@@ -45,12 +48,17 @@ simpleStatement
     | commentOutStatement
     | assignStatement
     | printStatement
+    | modelStatement
+    | powerKnobStatement
+    | visualizationStatement
+    | dataStatement
     ;
 
 blockStatement
     : loopStatement
     | conditionalStatement
     | functionStatement
+    | monitorStatement
     ;
 
 // Variable assignment
@@ -79,16 +87,287 @@ submitStatement : 'SUBMIT' object ;
 insertStatement : 'INSERT' expression Integer Source_Language ( POMPP_Library_Call_App | POMPP_Library_Call_Sec expression ) ;
 commentOutStatement : 'COMMENTOUT' expression Integer Source_Language ;
 
-// Conditional statement (NEW in v2.0)
+// Modeling statements (NEW in v2.0)
+modelStatement
+    : trainStatement
+    | predictStatement
+    | evaluateStatement
+    | saveModelStatement
+    | loadModelStatement
+    | compareModelsStatement
+    ;
+
+trainStatement
+    : 'TRAIN' 'MODEL' object modelType 'FROM' expression ( 'FEATURES' featureList )? ( 'TARGET' expression )? ( 'OPTIONS' modelOptions )?
+    ;
+
+predictStatement
+    : 'PREDICT' Variable 'USING' object 'WITH' expression
+    ;
+
+evaluateStatement
+    : 'EVALUATE' object 'ON' expression ( 'METRICS' metricList )?
+    ;
+
+saveModelStatement
+    : 'SAVE' 'MODEL' object 'TO' expression
+    ;
+
+loadModelStatement
+    : 'LOAD' 'MODEL' object 'FROM' expression
+    ;
+
+compareModelsStatement
+    : 'COMPARE' 'MODELS' objectList ( 'ON' expression )? ( 'SHOW' compareMetric )?
+    ;
+
+modelType
+    : 'LINEAR'                                            // Linear regression
+    | 'POLYNOMIAL' ( 'DEGREE' Integer )?                 // Polynomial regression
+    | 'RIDGE' ( 'ALPHA' Floating )?                      // Ridge regression
+    | 'LASSO' ( 'ALPHA' Floating )?                      // Lasso regression
+    | 'RF'                                                // Random Forest
+    | 'GBM'                                               // Gradient Boosting
+    | 'SVR'                                               // Support Vector Regression
+    | 'NN' nnArchitecture?                               // Neural Network
+    ;
+
+nnArchitecture
+    : 'LAYERS' '[' Integer ( ',' Integer )* ']'
+    ;
+
+featureList
+    : expression ( ',' expression )*
+    ;
+
+metricList
+    : Identifier ( ',' Identifier )*
+    ;
+
+objectList
+    : object ( ',' object )*
+    ;
+
+compareMetric
+    : 'MSE' | 'RMSE' | 'MAE' | 'R2' | 'ALL'
+    ;
+
+modelOptions
+    : '{' modelOption ( ',' modelOption )* '}'
+    ;
+
+modelOption
+    : Identifier '=' expression
+    ;
+
+// Power knob manipulation (NEW in v2.0)
+powerKnobStatement
+    : setFreqStatement
+    | setPowerCapStatement
+    | setGovernorStatement
+    | setCoreStatement
+    | setAffinityStatement
+    ;
+
+setFreqStatement
+    : 'SET_FREQ' ( nodeSpec )? expression ( 'MHZ' | 'GHZ' )
+    ;
+
+setPowerCapStatement
+    : 'SET_POWER_CAP' ( nodeSpec )? powerDomain expression ( 'WATTS' | 'W' )
+    ;
+
+setGovernorStatement
+    : 'SET_GOVERNOR' ( nodeSpec )? governor
+    ;
+
+setCoreStatement
+    : 'SET_CORES' ( nodeSpec )? coreAction expression
+    ;
+
+setAffinityStatement
+    : 'SET_AFFINITY' processSpec coreSpec
+    ;
+
+nodeSpec
+    : 'NODE' expression
+    | 'NODES' expression
+    | 'ALL_NODES'
+    ;
+
+powerDomain
+    : 'PKG' | 'PACKAGE'
+    | 'DRAM' | 'MEMORY'
+    | 'PP0' | 'CORE'
+    | 'PP1' | 'GPU'
+    | 'PSYS' | 'PLATFORM'
+    ;
+
+governor
+    : 'PERFORMANCE'
+    | 'POWERSAVE'
+    | 'ONDEMAND'
+    | 'CONSERVATIVE'
+    | 'USERSPACE'
+    | 'SCHEDUTIL'
+    ;
+
+coreAction
+    : 'ONLINE' | 'OFFLINE' | 'ACTIVE'
+    ;
+
+processSpec
+    : 'PROCESS' expression
+    | 'THREAD' expression
+    ;
+
+coreSpec
+    : 'CORE' expression
+    | 'CORES' expression
+    | 'SOCKET' expression
+    ;
+
+// Visualization statements (NEW in v2.0)
+visualizationStatement
+    : plotStatement
+    | chartStatement
+    | dashboardStatement
+    | exportStatement
+    ;
+
+plotStatement
+    : 'PLOT' plotType expression ( 'VS' expression )? ( 'TITLE' expression )? ( 'SAVE' expression )?
+    ;
+
+chartStatement
+    : 'CHART' chartType dataSource ( 'TITLE' expression )? ( 'LABELS' labelList )? ( 'SAVE' expression )?
+    ;
+
+dashboardStatement
+    : 'DASHBOARD' Identifier 'WITH' widgetList ( 'LAYOUT' layoutSpec )? ( 'REFRESH' expression )?
+    ;
+
+exportStatement
+    : 'EXPORT' dataSource 'TO' expression ( 'FORMAT' exportFormat )?
+    ;
+
+plotType
+    : 'LINE'
+    | 'SCATTER'
+    | 'BAR'
+    | 'HISTOGRAM'
+    | 'HEATMAP'
+    | 'CONTOUR'
+    | 'PARETO'
+    ;
+
+chartType
+    : 'PIE'
+    | 'DONUT'
+    | 'TIMELINE'
+    | 'GANTT'
+    ;
+
+dataSource
+    : expression
+    | 'CURRENT_METRICS'
+    | 'HISTORY'
+    ;
+
+labelList
+    : expression ( ',' expression )*
+    ;
+
+widgetList
+    : widget ( ',' widget )*
+    ;
+
+widget
+    : plotType expression
+    | 'METRIC' expression
+    | 'GAUGE' expression
+    | 'TABLE' expression
+    ;
+
+layoutSpec
+    : 'GRID' Integer 'x' Integer
+    | 'ROWS' Integer
+    | 'COLS' Integer
+    ;
+
+exportFormat
+    : 'CSV'
+    | 'JSON'
+    | 'XML'
+    | 'PARQUET'
+    | 'PNG'
+    | 'SVG'
+    | 'PDF'
+    ;
+
+// Data collection statements (NEW in v2.0)
+dataStatement
+    : sampleStatement
+    | collectStatement
+    | aggregateStatement
+    ;
+
+sampleStatement
+    : 'SAMPLE' metricType ( 'FROM' nodeSpec )? ( 'INTERVAL' expression )? ( 'DURATION' expression )? ( 'INTO' Variable )?
+    ;
+
+collectStatement
+    : 'COLLECT' metricList ( 'FROM' nodeSpec )? ( 'INTO' Variable )?
+    ;
+
+aggregateStatement
+    : 'AGGREGATE' Variable 'USING' aggregateFunc ( 'INTO' Variable )?
+    ;
+
+metricType
+    : 'POWER'
+    | 'ENERGY'
+    | 'FREQUENCY'
+    | 'TEMPERATURE'
+    | 'UTILIZATION'
+    | 'PERFORMANCE'
+    | 'INSTRUCTIONS'
+    | 'CYCLES'
+    | 'IPC'
+    | 'CACHE_MISSES'
+    | 'MEMORY_BW'
+    | 'ALL_METRICS'
+    ;
+
+aggregateFunc
+    : 'MEAN' | 'AVG' | 'AVERAGE'
+    | 'SUM' | 'TOTAL'
+    | 'MIN' | 'MINIMUM'
+    | 'MAX' | 'MAXIMUM'
+    | 'MEDIAN'
+    | 'STDDEV' | 'STD'
+    | 'PERCENTILE' expression
+    ;
+
+// Monitoring block (NEW in v2.0)
+monitorStatement
+    : 'MONITOR' metricType ( 'FROM' nodeSpec )? 'DO' NL
+        statement*
+      'END' 'MONITOR' NL
+    ;
+
+// Conditional statement
 conditionalStatement
     : 'IF' '(' expression ')' 'THEN' NL
         statement*
+      ( 'ELSE' 'IF' '(' expression ')' 'THEN' NL
+        statement* )*
       ( 'ELSE' NL
         statement* )?
       'END' 'IF' NL
     ;
 
-// Enhanced loop statement (NEW in v2.0)
+// Enhanced loop statement
 loopStatement
     : 'LOOP' Variable loopRange 'DO' NL
         statement*
@@ -101,10 +380,11 @@ loopRange
     | 'OVER' expression                                   // Iterate over array/list
     ;
 
-// Function/procedure definition (NEW in v2.0)
+// Function/procedure definition
 functionStatement
-    : 'FUNCTION' Identifier '(' parameterList? ')' NL
+    : 'FUNCTION' Identifier '(' parameterList? ')' ( 'RETURNS' Variable )? NL
         statement*
+      ( 'RETURN' expression NL )?
       'END' 'FUNCTION' NL
     ;
 
@@ -112,7 +392,7 @@ parameterList
     : Variable ( ',' Variable )*
     ;
 
-// Expressions (NEW in v2.0)
+// Expressions
 expression
     : primary                                             // Primary expressions
     | expression op=( '*' | '/' | '%' ) expression       // Multiplicative
@@ -120,8 +400,11 @@ expression
     | expression op=( '==' | '!=' | '<' | '>' | '<=' | '>=' ) expression  // Relational
     | expression op=( '&&' | '||' ) expression           // Logical
     | '!' expression                                      // Logical NOT
+    | '-' expression                                      // Unary minus
     | '(' expression ')'                                  // Parentheses
     | functionCall                                        // Function call
+    | arrayLiteral                                        // Array literal
+    | dictLiteral                                         // Dictionary literal
     ;
 
 primary
@@ -132,10 +415,24 @@ primary
     | Variable                                            // Variable reference
     | object                                              // Object reference
     | Options                                             // Options literal
+    | 'TRUE' | 'FALSE'                                    // Boolean literals
+    | 'NULL' | 'NONE'                                     // Null literal
     ;
 
 functionCall
     : Identifier '(' ( expression ( ',' expression )* )? ')'
+    ;
+
+arrayLiteral
+    : '[' ( expression ( ',' expression )* )? ']'
+    ;
+
+dictLiteral
+    : '{' ( dictEntry ( ',' dictEntry )* )? '}'
+    ;
+
+dictEntry
+    : expression ':' expression
     ;
 
 // Types and properties (compatible with v0.83)
