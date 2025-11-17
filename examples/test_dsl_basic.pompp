@@ -1,0 +1,131 @@
+# PomPP DSL v2.0 - Basic Test Script
+# Tests core features: variables, expressions, conditionals, loops, objects
+
+PRINT 'Starting DSL v2.0 test...'
+PRINT '\n'
+
+# Test 1: Variables and expressions
+PRINT '=== Test 1: Variables and Expressions ==='
+PRINT '\n'
+
+$x = 10
+$y = 20
+$sum = $x + $y
+$product = $x * $y
+$isGreater = $sum > 25
+
+PRINT 'x = '
+PRINT $x
+PRINT '\n'
+PRINT 'y = '
+PRINT $y
+PRINT '\n'
+PRINT 'sum = '
+PRINT $sum
+PRINT '\n'
+PRINT 'product = '
+PRINT $product
+PRINT '\n'
+PRINT 'sum > 25? '
+PRINT $isGreater
+PRINT '\n\n'
+
+# Test 2: Conditionals
+PRINT '=== Test 2: Conditionals ==='
+PRINT '\n'
+
+$power = 150.0
+$limit = 180.0
+
+IF ($power > $limit) THEN
+    PRINT 'Power exceeds limit!'
+    PRINT '\n'
+ELSE
+    PRINT 'Power is within limit ('
+    PRINT $power
+    PRINT ' W <= '
+    PRINT $limit
+    PRINT ' W)'
+    PRINT '\n'
+END IF
+PRINT '\n'
+
+# Test 3: Loops
+PRINT '=== Test 3: Loops ==='
+PRINT '\n'
+
+$total = 0
+LOOP $i IN 1 -> 5 DO
+    PRINT 'Iteration '
+    PRINT $i
+    PRINT ': total = '
+    $total = $total + $i
+    PRINT $total
+    PRINT '\n'
+END LOOP
+PRINT '\n'
+
+# Test 4: Object management
+PRINT '=== Test 4: Object Management ==='
+PRINT '\n'
+
+CREATE MACHINE cluster1
+SET cluster1 POMPP_TOTAL_NODES 16
+SET cluster1 POMPP_NPKGS_PER_NODE 2
+SET cluster1 POMPP_PKG_TDP 150.0
+
+PRINT 'Created machine: cluster1'
+PRINT '\n'
+
+CREATE JOB test_job
+SET test_job NUM_OF_THREADS 384
+SET test_job EXEC_PATH '/home/user/apps/test'
+
+PRINT 'Created job: test_job'
+PRINT '\n'
+
+LIST ALL
+PRINT '\n'
+
+# Test 5: Complex expression
+PRINT '=== Test 5: Complex Expression ==='
+PRINT '\n'
+
+$nodes = 16
+$coresPerNode = 24
+$totalCores = $nodes * $coresPerNode
+
+PRINT 'Nodes: '
+PRINT $nodes
+PRINT '\n'
+PRINT 'Cores per node: '
+PRINT $coresPerNode
+PRINT '\n'
+PRINT 'Total cores: '
+PRINT $totalCores
+PRINT '\n\n'
+
+# Test 6: Nested conditionals
+PRINT '=== Test 6: Nested Conditionals ==='
+PRINT '\n'
+
+$value = 75
+
+IF ($value > 50) THEN
+    PRINT 'Value is greater than 50'
+    PRINT '\n'
+    IF ($value > 100) THEN
+        PRINT 'Value is also greater than 100'
+        PRINT '\n'
+    ELSE
+        PRINT 'But value is not greater than 100'
+        PRINT '\n'
+    END IF
+ELSE
+    PRINT 'Value is 50 or less'
+    PRINT '\n'
+END IF
+PRINT '\n'
+
+PRINT '=== All Tests Complete! ==='
+PRINT '\n'

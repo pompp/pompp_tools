@@ -1,0 +1,36 @@
+# PomPP DSL - PBS Job Submission Example
+# Demonstrates PBS Pro script generation
+
+PRINT '========================================\n'
+PRINT 'PomPP DSL - PBS Job Submission\n'
+PRINT '========================================\n\n'
+
+# Configure PBS job
+PRINT '--- Configuring PBS Job ---\n'
+
+CREATE JOB pbs_benchmark
+
+SET pbs_benchmark SCHEDULER 'PBS'
+SET pbs_benchmark NUM_OF_THREADS 384
+SET pbs_benchmark NUM_NODES 8
+SET pbs_benchmark EXEC_PATH '/home/user/apps/namd/namd2'
+SET pbs_benchmark EXEC_ARGS '+p384 apoa1.namd'
+SET pbs_benchmark WORK_DIR '/home/user/simulations/apoa1'
+SET pbs_benchmark JOB_NAME 'namd_apoa1'
+SET pbs_benchmark WALLTIME '02:00:00'
+SET pbs_benchmark QUEUE 'normal'
+
+PRINT 'Job configured for PBS Pro\n'
+PRINT '  Scheduler: PBS\n'
+PRINT '  Nodes: 8\n'
+PRINT '  Tasks: 384\n'
+PRINT '  Walltime: 02:00:00\n\n'
+
+# Submit
+PRINT '--- Submitting to PBS ---\n'
+
+SUBMIT pbs_benchmark
+
+PRINT '\n========================================\n'
+PRINT 'PBS submission script generated!\n'
+PRINT '========================================\n'

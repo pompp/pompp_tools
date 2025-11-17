@@ -1,0 +1,107 @@
+# PomPP DSL v2.0 - Complete Job Submission Example
+# This example shows how to use the DSL to drive the framework:
+# 1. Create and configure a machine (cluster)
+# 2. Create and configure a job
+# 3. Generate a submission script
+# 4. Submit the job to the scheduler
+
+PRINT '========================================\n'
+PRINT 'PomPP DSL - Job Submission Example\n'
+PRINT '========================================\n\n'
+
+# Step 1: Configure the HPC Machine
+PRINT '--- Step 1: Configuring HPC Machine ---\n'
+
+CREATE MACHINE hpc_cluster
+
+# Set machine properties
+SET hpc_cluster POMPP_TOTAL_NODES 16
+SET hpc_cluster POMPP_NPKGS_PER_NODE 2
+SET hpc_cluster POMPP_NCORES_PER_PKG 12
+SET hpc_cluster POMPP_PKG_TDP 150.0
+SET hpc_cluster POMPP_DRAM_TDP 30.0
+
+PRINT 'Machine configured: hpc_cluster\n'
+PRINT '  - Nodes: 16\n'
+PRINT '  - Packages per node: 2\n'
+PRINT '  - Cores per package: 12\n'
+PRINT '  - Package TDP: 150W\n'
+PRINT '  - DRAM TDP: 30W\n\n'
+
+# Step 2: Create and configure the job
+PRINT '--- Step 2: Configuring Job ---\n'
+
+CREATE JOB power_benchmark
+
+# Calculate total threads
+$nodes = 16
+$cores_per_node = 24
+$threads_per_core = 2
+$total_threads = $nodes * $cores_per_node * $threads_per_core
+
+SET power_benchmark NUM_OF_THREADS $total_threads
+SET power_benchmark EXEC_PATH '/home/user/apps/hpcg/bin/xhpcg'
+SET power_benchmark WORK_DIR '/home/user/benchmarks/run_001'
+SET power_benchmark JOB_NAME 'power_bench_run1'
+SET power_benchmark WALLTIME '01:00:00'
+SET power_benchmark QUEUE 'batch'
+
+PRINT 'Job configured: power_benchmark\n'
+PRINT '  - Threads: '
+PRINT $total_threads
+PRINT '\n'
+PRINT '  - Executable: /home/user/apps/hpcg/bin/xhpcg\n'
+PRINT '  - Walltime: 01:00:00\n\n'
+
+# Step 3: Set power constraints (optional)
+PRINT '--- Step 3: Power Management Settings ---\n'
+
+# Set power cap for energy efficiency
+$power_cap = 120
+PRINT 'Setting power cap to '
+PRINT $power_cap
+PRINT ' W per socket\n'
+
+# Set frequency for performance/power balance
+$frequency = 2400
+PRINT 'Setting CPU frequency to '
+PRINT $frequency
+PRINT ' MHz\n'
+
+# Set governor for predictable performance
+PRINT 'Setting CPU governor to PERFORMANCE\n\n'
+
+# Step 4: Display configuration summary
+PRINT '--- Step 4: Configuration Summary ---\n'
+
+LIST ALL
+
+PRINT '\n'
+
+# Step 5: Calculate expected power
+PRINT '--- Step 5: Power Estimation ---\n'
+
+$pkg_power = 120
+$dram_power = 30
+$power_per_node = ($pkg_power * 2) + $dram_power
+$total_power = $power_per_node * $nodes
+
+PRINT 'Estimated power consumption:\n'
+PRINT '  - Power per node: '
+PRINT $power_per_node
+PRINT ' W\n'
+PRINT '  - Total power: '
+PRINT $total_power
+PRINT ' W\n\n'
+
+# Step 6: Submit the job
+PRINT '--- Step 6: Job Submission ---\n'
+PRINT 'Submitting job to scheduler...\n'
+
+SUBMIT power_benchmark
+
+PRINT '\nJob submitted successfully!\n\n'
+
+PRINT '========================================\n'
+PRINT 'Complete! Check scheduler for job status\n'
+PRINT '========================================\n'

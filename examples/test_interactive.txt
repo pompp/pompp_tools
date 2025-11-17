@@ -1,0 +1,13 @@
+$x = 10
+PRINT 'x = '
+PRINT $x
+PRINT '\n'
+$y = 20
+$sum = $x + $y
+PRINT 'sum = '
+PRINT $sum
+PRINT '\n'
+IF ($sum > 25) THEN
+PRINT 'Sum is greater than 25\n'
+END IF
+exit

@@ -1,0 +1,43 @@
+# PomPP DSL v2.0 - Power Control Test
+# Note: Requires root access and actual hardware with cpufreq/RAPL support
+
+PRINT 'PomPP DSL v2.0 - Power Control Test\n'
+PRINT '====================================\n\n'
+
+# Test 1: CPU Frequency Control
+PRINT '=== Test 1: CPU Frequency Control ===\n'
+
+# Set all nodes to 2.4 GHz
+PRINT 'Setting all nodes to 2400 MHz...\n'
+SET_FREQ ALL_NODES 2400 MHZ
+
+# Set specific node
+PRINT 'Setting node 0 to 1800 MHz...\n'
+SET_FREQ NODE 0 1800 MHZ
+
+PRINT '\n'
+
+# Test 2: Power Capping (RAPL)
+PRINT '=== Test 2: Power Capping ===\n'
+
+# Set package power cap
+PRINT 'Setting package power cap to 120W...\n'
+SET_POWER_CAP ALL_NODES PKG 120 WATTS
+
+# Set DRAM power cap
+PRINT 'Setting DRAM power cap to 30W...\n'
+SET_POWER_CAP ALL_NODES DRAM 30 WATTS
+
+PRINT '\n'
+
+# Test 3: CPU Governor
+PRINT '=== Test 3: CPU Governor Control ===\n'
+
+# Set governor for performance
+PRINT 'Setting governor to PERFORMANCE...\n'
+SET_GOVERNOR ALL_NODES PERFORMANCE
+
+PRINT '\n'
+
+PRINT '=== Power Control Test Complete ===\n'
+PRINT 'Note: Actual hardware required for this to work\n'

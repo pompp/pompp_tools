@@ -1,0 +1,254 @@
+# PomPP DSL v2.0 - Power Optimization Workflow
+# Tests advanced power-aware decision making and optimization
+
+PRINT '====================================================\n'
+PRINT '   Power Optimization Workflow\n'
+PRINT '====================================================\n\n'
+
+# Test 1: Define cluster infrastructure
+PRINT '=== Test 1: Cluster Infrastructure Setup ===\n'
+
+CREATE MACHINE hpc_production
+
+SET hpc_production POMPP_TOTAL_NODES 128
+SET hpc_production POMPP_NPKGS_PER_NODE 2
+SET hpc_production POMPP_NCORES_PER_PKG 32
+SET hpc_production POMPP_PKG_TDP 280.0
+SET hpc_production POMPP_DRAM_TDP 45.0
+
+$cluster_nodes = 128
+$packages_per_node = 2
+$cores_per_package = 32
+$threads_per_core = 2
+
+$total_packages = $cluster_nodes * $packages_per_node
+$total_cores = $total_packages * $cores_per_package
+$total_threads = $total_cores * $threads_per_core
+
+PRINT 'Cluster configured:\n'
+PRINT '  Total nodes: '
+PRINT $cluster_nodes
+PRINT '\n'
+PRINT '  Total packages: '
+PRINT $total_packages
+PRINT '\n'
+PRINT '  Total cores: '
+PRINT $total_cores
+PRINT '\n'
+PRINT '  Total threads: '
+PRINT $total_threads
+PRINT '\n\n'
+
+# Test 2: Power modeling at different frequencies
+PRINT '=== Test 2: Frequency-Power Analysis ===\n'
+
+# Model power at different operating frequencies
+$freq_1200 = 1200.0
+$freq_1800 = 1800.0
+$freq_2400 = 2400.0
+$freq_3000 = 3000.0
+$freq_3600 = 3600.0
+
+# Power per package at each frequency (simplified model)
+$power_1200 = 85.0
+$power_1800 = 135.0
+$power_2400 = 195.0
+$power_3000 = 265.0
+$power_3600 = 345.0
+
+PRINT 'Power per package at different frequencies:\n'
+PRINT '  1200 MHz: '
+PRINT $power_1200
+PRINT ' W\n'
+PRINT '  1800 MHz: '
+PRINT $power_1800
+PRINT ' W\n'
+PRINT '  2400 MHz: '
+PRINT $power_2400
+PRINT ' W\n'
+PRINT '  3000 MHz: '
+PRINT $power_3000
+PRINT ' W\n'
+PRINT '  3600 MHz: '
+PRINT $power_3600
+PRINT ' W\n\n'
+
+# Test 3: Calculate total cluster power at each frequency
+PRINT '=== Test 3: Cluster-Wide Power Projections ===\n'
+
+$cluster_power_1200 = $total_packages * $power_1200
+$cluster_power_1800 = $total_packages * $power_1800
+$cluster_power_2400 = $total_packages * $power_2400
+$cluster_power_3000 = $total_packages * $power_3000
+$cluster_power_3600 = $total_packages * $power_3600
+
+PRINT 'Full cluster power consumption:\n'
+PRINT '  @ 1200 MHz: '
+PRINT $cluster_power_1200
+PRINT ' W\n'
+PRINT '  @ 1800 MHz: '
+PRINT $cluster_power_1800
+PRINT ' W\n'
+PRINT '  @ 2400 MHz: '
+PRINT $cluster_power_2400
+PRINT ' W\n'
+PRINT '  @ 3000 MHz: '
+PRINT $cluster_power_3000
+PRINT ' W\n'
+PRINT '  @ 3600 MHz: '
+PRINT $cluster_power_3600
+PRINT ' W\n\n'
+
+# Test 4: Optimize for power budget
+PRINT '=== Test 4: Power Budget Optimization ===\n'
+
+$power_budget = 55000.0
+$selected_frequency = 0
+$selected_power = 0
+
+PRINT 'Power budget: '
+PRINT $power_budget
+PRINT ' W\n'
+PRINT 'Finding optimal frequency...\n\n'
+
+# Find highest frequency that fits budget
+IF ($cluster_power_3600 < $power_budget) THEN
+    $selected_frequency = $freq_3600
+    $selected_power = $cluster_power_3600
+    PRINT 'Selected: 3600 MHz\n'
+ELSE
+    IF ($cluster_power_3000 < $power_budget) THEN
+        $selected_frequency = $freq_3000
+        $selected_power = $cluster_power_3000
+        PRINT 'Selected: 3000 MHz\n'
+    ELSE
+        IF ($cluster_power_2400 < $power_budget) THEN
+            $selected_frequency = $freq_2400
+            $selected_power = $cluster_power_2400
+            PRINT 'Selected: 2400 MHz\n'
+        ELSE
+            IF ($cluster_power_1800 < $power_budget) THEN
+                $selected_frequency = $freq_1800
+                $selected_power = $cluster_power_1800
+                PRINT 'Selected: 1800 MHz\n'
+            ELSE
+                $selected_frequency = $freq_1200
+                $selected_power = $cluster_power_1200
+                PRINT 'Selected: 1200 MHz\n'
+            END IF
+        END IF
+    END IF
+END IF
+
+$power_headroom = $power_budget - $selected_power
+
+PRINT 'Optimal frequency: '
+PRINT $selected_frequency
+PRINT ' MHz\n'
+PRINT 'Power consumption: '
+PRINT $selected_power
+PRINT ' W\n'
+PRINT 'Power headroom: '
+PRINT $power_headroom
+PRINT ' W\n\n'
+
+# Test 5: Calculate performance/power efficiency
+PRINT '=== Test 5: Efficiency Analysis ===\n'
+
+# Simplified performance model (normalized to 1200 MHz)
+$perf_1200 = 1.0
+$perf_1800 = 1.5
+$perf_2400 = 2.0
+$perf_3000 = 2.5
+$perf_3600 = 3.0
+
+# Calculate efficiency (performance per watt)
+$eff_1200 = $perf_1200 / $power_1200
+$eff_1800 = $perf_1800 / $power_1800
+$eff_2400 = $perf_2400 / $power_2400
+$eff_3000 = $perf_3000 / $power_3000
+$eff_3600 = $perf_3600 / $power_3600
+
+PRINT 'Performance per watt:\n'
+PRINT '  1200 MHz: '
+PRINT $eff_1200
+PRINT '\n'
+PRINT '  1800 MHz: '
+PRINT $eff_1800
+PRINT '\n'
+PRINT '  2400 MHz: '
+PRINT $eff_2400
+PRINT '\n'
+PRINT '  3000 MHz: '
+PRINT $eff_3000
+PRINT '\n'
+PRINT '  3600 MHz: '
+PRINT $eff_3600
+PRINT '\n\n'
+
+# Test 6: Multi-job power allocation
+PRINT '=== Test 6: Multi-Job Power Allocation ===\n'
+
+$job1_nodes = 32
+$job2_nodes = 48
+$job3_nodes = 48
+
+$job1_freq = 2400.0
+$job2_freq = 2400.0
+$job3_freq = 2400.0
+
+$job1_power_per_node = $power_2400 * $packages_per_node
+$job2_power_per_node = $power_2400 * $packages_per_node
+$job3_power_per_node = $power_2400 * $packages_per_node
+
+$job1_total_power = $job1_nodes * $job1_power_per_node
+$job2_total_power = $job2_nodes * $job2_power_per_node
+$job3_total_power = $job3_nodes * $job3_power_per_node
+
+$multi_job_total = $job1_total_power + $job2_total_power + $job3_total_power
+
+PRINT 'Job allocation:\n'
+PRINT '  Job 1: '
+PRINT $job1_nodes
+PRINT ' nodes, '
+PRINT $job1_total_power
+PRINT ' W\n'
+PRINT '  Job 2: '
+PRINT $job2_nodes
+PRINT ' nodes, '
+PRINT $job2_total_power
+PRINT ' W\n'
+PRINT '  Job 3: '
+PRINT $job3_nodes
+PRINT ' nodes, '
+PRINT $job3_total_power
+PRINT ' W\n'
+PRINT '  Total power: '
+PRINT $multi_job_total
+PRINT ' W\n\n'
+
+IF ($multi_job_total < $power_budget) THEN
+    PRINT 'Multi-job allocation FITS within power budget\n'
+    $allocation_margin = $power_budget - $multi_job_total
+    PRINT 'Remaining budget: '
+    PRINT $allocation_margin
+    PRINT ' W\n'
+ELSE
+    PRINT 'Multi-job allocation EXCEEDS power budget\n'
+    $allocation_overage = $multi_job_total - $power_budget
+    PRINT 'Overage: '
+    PRINT $allocation_overage
+    PRINT ' W\n'
+END IF
+
+PRINT '\n====================================================\n'
+PRINT '   Power Optimization Complete!\n'
+PRINT '   Optimal frequency: '
+PRINT $selected_frequency
+PRINT ' MHz\n'
+PRINT '   Budget utilization: '
+PRINT $selected_power
+PRINT ' / '
+PRINT $power_budget
+PRINT ' W\n'
+PRINT '====================================================\n'

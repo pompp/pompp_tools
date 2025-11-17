@@ -1,0 +1,127 @@
+# PomPP DSL v2.0 - Comprehensive Workflow Example
+# Demonstrates a complete power-aware HPC workflow
+
+PRINT '====================================================\n'
+PRINT '   PomPP DSL v2.0 - Power-Aware HPC Workflow\n'
+PRINT '====================================================\n\n'
+
+# Step 1: Configure HPC Infrastructure
+PRINT '=== Step 1: Infrastructure Configuration ===\n'
+
+CREATE MACHINE hpc_cluster
+SET hpc_cluster POMPP_TOTAL_NODES 32
+SET hpc_cluster POMPP_NPKGS_PER_NODE 2
+SET hpc_cluster POMPP_NCORES_PER_PKG 16
+SET hpc_cluster POMPP_PKG_TDP 180.0
+SET hpc_cluster POMPP_DRAM_TDP 40.0
+
+PRINT 'Configured cluster with 32 nodes\n'
+PRINT '  - 2 packages per node\n'
+PRINT '  - 16 cores per package\n'
+PRINT '  - Package TDP: 180W\n'
+PRINT '  - DRAM TDP: 40W\n\n'
+
+# Step 2: Calculate Total Resources
+PRINT '=== Step 2: Resource Calculations ===\n'
+
+$nodes = 32
+$packages_per_node = 2
+$cores_per_package = 16
+$threads_per_core = 2
+
+$total_packages = $nodes * $packages_per_node
+$total_cores = $total_packages * $cores_per_package
+$total_threads = $total_cores * $threads_per_core
+
+PRINT 'Total resources:\n'
+PRINT '  - Packages: '
+PRINT $total_packages
+PRINT '\n'
+PRINT '  - Cores: '
+PRINT $total_cores
+PRINT '\n'
+PRINT '  - Threads: '
+PRINT $total_threads
+PRINT '\n\n'
+
+# Step 3: Power Budget Analysis
+PRINT '=== Step 3: Power Budget Analysis ===\n'
+
+$pkg_tdp = 180.0
+$dram_tdp = 40.0
+$power_per_node = ($pkg_tdp * $packages_per_node) + $dram_tdp
+$total_tdp = $power_per_node * $nodes
+
+PRINT 'Power analysis (TDP):\n'
+PRINT '  - Per node: '
+PRINT $power_per_node
+PRINT ' W\n'
+PRINT '  - Total cluster: '
+PRINT $total_tdp
+PRINT ' W\n'
+
+# Calculate with power cap
+$power_cap_pkg = 120.0
+$power_cap_dram = 30.0
+$capped_power_per_node = ($power_cap_pkg * $packages_per_node) + $power_cap_dram
+$capped_total_power = $capped_power_per_node * $nodes
+
+PRINT '\nWith power capping:\n'
+PRINT '  - Per node: '
+PRINT $capped_power_per_node
+PRINT ' W\n'
+PRINT '  - Total cluster: '
+PRINT $capped_total_power
+PRINT ' W\n'
+PRINT '  - Power savings: '
+$power_savings = $total_tdp - $capped_total_power
+PRINT $power_savings
+PRINT ' W\n\n'
+
+# Step 4: Configure Job
+PRINT '=== Step 4: Job Configuration ===\n'
+
+CREATE JOB benchmark_job
+SET benchmark_job NUM_OF_THREADS $total_threads
+SET benchmark_job NUM_NODES $nodes
+SET benchmark_job EXEC_PATH '/home/user/apps/hpl/xhpl'
+SET benchmark_job WORK_DIR '/home/user/benchmarks/hpl_run'
+SET benchmark_job JOB_NAME 'hpl_power_test'
+SET benchmark_job WALLTIME '04:00:00'
+SET benchmark_job QUEUE 'batch'
+SET benchmark_job SCHEDULER 'SLURM'
+
+PRINT 'Job configured:\n'
+PRINT '  - Name: hpl_power_test\n'
+PRINT '  - Nodes: '
+PRINT $nodes
+PRINT '\n'
+PRINT '  - Threads: '
+PRINT $total_threads
+PRINT '\n'
+PRINT '  - Walltime: 04:00:00\n\n'
+
+# Step 5: Decision Logic
+PRINT '=== Step 5: Submission Decision ===\n'
+
+$power_budget = 10000.0
+PRINT 'Available power budget: '
+PRINT $power_budget
+PRINT ' W\n'
+
+IF ($capped_total_power < $power_budget) THEN
+    PRINT 'Power requirement within budget\n'
+    PRINT 'Proceeding with job submission...\n\n'
+    SUBMIT benchmark_job
+    PRINT '\nJob successfully configured and submitted!\n'
+ELSE
+    $nodes_for_budget = $power_budget / $capped_power_per_node
+    PRINT 'ERROR: Power exceeds budget\n'
+    PRINT 'Recommendation: Reduce nodes to '
+    PRINT $nodes_for_budget
+    PRINT ' or increase power cap\n'
+END IF
+
+PRINT '\n====================================================\n'
+PRINT '   Workflow Complete\n'
+PRINT '====================================================\n'

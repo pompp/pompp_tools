@@ -1,0 +1,30 @@
+# PomPP DSL v2.0 - Simple ML Test
+# Tests basic model training with array data
+
+PRINT 'PomPP DSL v2.0 - Simple ML Test\n'
+PRINT '================================\n\n'
+
+# Test: Linear Regression
+PRINT '=== Linear Regression: Frequency -> Power ===\n\n'
+
+# Create training data
+# Format: Features as 2D array [[f1], [f2], ...]
+#         Target as 1D array [t1, t2, ...]
+$freq_features = [[1000.0], [1500.0], [2000.0], [2500.0], [3000.0], [3500.0], [4000.0]]
+$power_target = [100.0, 125.0, 150.0, 175.0, 200.0, 225.0, 250.0]
+
+PRINT 'Training data:\n'
+PRINT '  Features: '
+PRINT $freq_features
+PRINT '\n'
+PRINT '  Target: '
+PRINT $power_target
+PRINT '\n\n'
+
+PRINT 'Training LINEAR model...\n'
+
+TRAIN MODEL freq_power_model LINEAR FROM $freq_features TARGET $power_target
+
+PRINT '\nModel trained!\n\n'
+
+PRINT '=== Test Complete ===\n'

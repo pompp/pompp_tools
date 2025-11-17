@@ -1,0 +1,44 @@
+# PomPP DSL v2.0 - Machine Learning Test
+# Tests model training with different model types
+
+PRINT 'PomPP DSL v2.0 - ML Feature Test\n'
+PRINT '=================================\n\n'
+
+# Test 1: Linear Regression
+PRINT '=== Test 1: Linear Regression Model ===\n'
+
+# Create training data (power vs frequency)
+$freq_data = [[1000.0], [1500.0], [2000.0], [2500.0], [3000.0], [3500.0], [4000.0]]
+$power_data = [100.0, 125.0, 150.0, 175.0, 200.0, 225.0, 250.0]
+
+PRINT 'Training linear model...\n'
+TRAIN MODEL power_freq_model LINEAR FROM $freq_data TARGET $power_data
+PRINT 'Model trained successfully!\n\n'
+
+# Test 2: Polynomial Regression
+PRINT '=== Test 2: Polynomial Regression Model ===\n'
+
+PRINT 'Training polynomial model...\n'
+TRAIN MODEL poly_model POLYNOMIAL FROM $freq_data TARGET $power_data
+PRINT 'Polynomial model trained!\n\n'
+
+# Test 3: Ridge Regression
+PRINT '=== Test 3: Ridge Regression Model ===\n'
+
+PRINT 'Training ridge model...\n'
+TRAIN MODEL ridge_model RIDGE FROM $freq_data TARGET $power_data
+PRINT 'Ridge model trained!\n\n'
+
+# Test 4: Lasso Regression
+PRINT '=== Test 4: Lasso Regression Model ===\n'
+
+PRINT 'Training lasso model...\n'
+TRAIN MODEL lasso_model LASSO FROM $freq_data TARGET $power_data
+PRINT 'Lasso model trained!\n\n'
+
+PRINT '=== All ML Model Types Tested! ===\n'
+PRINT 'Successfully trained 4 different model types:\n'
+PRINT '  - Linear Regression\n'
+PRINT '  - Polynomial Regression\n'
+PRINT '  - Ridge Regression\n'
+PRINT '  - Lasso Regression\n\n'
