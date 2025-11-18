@@ -115,7 +115,8 @@ public class DSLRunner {
     }
 
     /**
-     * Run interactive REPL mode
+     * Run interactive REPL mode.
+     * MAJOR FIX for MAJOR-5: Use try-with-resources to close BufferedReader
      */
     private static void runInteractive(String pythonScriptsPath, boolean debug, boolean dumpState) {
         System.out.println("PomPP DSL v2.0 Interactive Shell");
@@ -126,96 +127,113 @@ public class DSLRunner {
         Interpreter interpreter = new Interpreter();
         interpreter.setDebugMode(debug);
 
-        // Create Python bridge
-        PythonBridge pythonBridge = new PythonBridge(pythonScriptsPath);
+        // Create Python bridge (handle IOException from validation)
+        PythonBridge pythonBridge;
+        try {
+            pythonBridge = new PythonBridge(pythonScriptsPath);
+        } catch (IOException e) {
+            System.err.println("Failed to initialize Python bridge: " + e.getMessage());
+            System.err.println("Check that the scripts path exists and is valid: " + pythonScriptsPath);
+            System.exit(1);
+            return;  // unreachable, but satisfies compiler
+        }
 
-        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
-        StringBuilder multiLineBuffer = new StringBuilder();
-        int blockDepth = 0;  // Track nesting depth of IF/LOOP/FUNCTION blocks
+        // MAJOR FIX: Use try-with-resources to ensure reader is closed
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(System.in))) {
+            StringBuilder multiLineBuffer = new StringBuilder();
+            int blockDepth = 0;  // Track nesting depth of IF/LOOP/FUNCTION blocks
 
-        while (true) {
-            try {
-                // Show prompt
-                String prompt = blockDepth > 0 ? "... " : ">>> ";
-                System.out.print(prompt);
-                System.out.flush();
+            while (true) {
+                try {
+                    // Show prompt
+                    String prompt = blockDepth > 0 ? "... " : ">>> ";
+                    System.out.print(prompt);
+                    System.out.flush();
 
-                // Read line
-                String line = reader.readLine();
-                if (line == null) {
-                    break;  // EOF
-                }
+                    // Read line
+                    String line = reader.readLine();
+                    if (line == null) {
+                        break;  // EOF
+                    }
 
-                line = line.trim();
+                    line = line.trim();
 
-                // Handle empty lines
-                if (line.isEmpty()) {
+                    // Handle empty lines
+                    if (line.isEmpty()) {
+                        if (blockDepth == 0) {
+                            continue;
+                        } else {
+                            // Empty line in multi-line mode, just continue
+                            multiLineBuffer.append("\n");
+                            continue;
+                        }
+                    }
+
+                    // Handle special commands (only when not in multi-line mode)
                     if (blockDepth == 0) {
-                        continue;
-                    } else {
-                        // Empty line in multi-line mode, just continue
-                        multiLineBuffer.append("\n");
-                        continue;
-                    }
-                }
-
-                // Handle special commands (only when not in multi-line mode)
-                if (blockDepth == 0) {
-                    if (line.equals("exit") || line.equals("quit")) {
-                        if (dumpState) {
+                        if (line.equals("exit") || line.equals("quit")) {
+                            if (dumpState) {
+                                interpreter.dumpState();
+                            }
+                            System.out.println("Goodbye!");
+                            break;
+                        } else if (line.equals("help")) {
+                            printInteractiveHelp();
+                            continue;
+                        } else if (line.equals("clear")) {
+                            // ANSI clear screen
+                            System.out.print("\033[H\033[2J");
+                            System.out.flush();
+                            continue;
+                        } else if (line.equals("state")) {
                             interpreter.dumpState();
-                        }
-                        System.out.println("Goodbye!");
-                        break;
-                    } else if (line.equals("help")) {
-                        printInteractiveHelp();
-                        continue;
-                    } else if (line.equals("clear")) {
-                        // ANSI clear screen
-                        System.out.print("\033[H\033[2J");
-                        System.out.flush();
-                        continue;
-                    } else if (line.equals("state")) {
-                        interpreter.dumpState();
-                        continue;
-                    }
-                }
-
-                // Add line to buffer
-                if (multiLineBuffer.length() > 0) {
-                    multiLineBuffer.append("\n");
-                }
-                multiLineBuffer.append(line);
-
-                // Check for block start/end keywords
-                String upperLine = line.toUpperCase();
-                if (upperLine.startsWith("IF ") || upperLine.startsWith("LOOP ") ||
-                    upperLine.startsWith("FUNCTION ")) {
-                    blockDepth++;
-                } else if (upperLine.startsWith("END IF") || upperLine.startsWith("END LOOP") ||
-                           upperLine.startsWith("END FUNCTION")) {
-                    blockDepth--;
-                }
-
-                // Execute when we have a complete statement
-                if (blockDepth == 0) {
-                    String code = multiLineBuffer.toString();
-                    multiLineBuffer.setLength(0);  // Clear buffer
-
-                    try {
-                        executeStatement(code, interpreter, pythonBridge);
-                    } catch (Exception e) {
-                        System.err.println("Error: " + e.getMessage());
-                        if (debug) {
-                            e.printStackTrace();
+                            continue;
                         }
                     }
-                }
 
-            } catch (IOException e) {
-                System.err.println("IO Error: " + e.getMessage());
-                break;
+                    // Add line to buffer
+                    if (multiLineBuffer.length() > 0) {
+                        multiLineBuffer.append("\n");
+                    }
+                    multiLineBuffer.append(line);
+
+                    // Check for block start/end keywords
+                    String upperLine = line.toUpperCase();
+                    if (upperLine.startsWith("IF ") || upperLine.startsWith("LOOP ") ||
+                        upperLine.startsWith("FUNCTION ")) {
+                        blockDepth++;
+                    } else if (upperLine.startsWith("END IF") || upperLine.startsWith("END LOOP") ||
+                               upperLine.startsWith("END FUNCTION")) {
+                        blockDepth--;
+                    }
+
+                    // Execute when we have a complete statement
+                    if (blockDepth == 0) {
+                        String code = multiLineBuffer.toString();
+                        multiLineBuffer.setLength(0);  // Clear buffer
+
+                        try {
+                            executeStatement(code, interpreter, pythonBridge);
+                        } catch (Exception e) {
+                            System.err.println("Error: " + e.getMessage());
+                            if (debug) {
+                                e.printStackTrace();
+                            }
+                        }
+                    }
+
+                } catch (IOException e) {
+                    System.err.println("IO Error: " + e.getMessage());
+                    break;
+                }
             }
+        } catch (IOException e) {
+            // MAJOR FIX for MAJOR-6: Better error handling
+            System.err.println("Failed to initialize input reader: " + e.getMessage());
+            if (debug) {
+                e.printStackTrace();
+            }
+            System.exit(1);
         }
     }
 
@@ -299,7 +317,8 @@ public class DSLRunner {
     }
 
     /**
-     * Run file-based mode
+     * Run file-based mode.
+     * MAJOR FIX for MAJOR-6: Improved error handling
      */
     private static void runFile(String scriptPath, String pythonScriptsPath,
                                boolean debug, boolean dumpState) {
@@ -347,8 +366,19 @@ public class DSLRunner {
             Interpreter interpreter = new Interpreter();
             interpreter.setDebugMode(debug);
 
-            // Create Python bridge
-            PythonBridge pythonBridge = new PythonBridge(pythonScriptsPath);
+            // Create Python bridge (handle IOException from validation)
+            PythonBridge pythonBridge;
+            try {
+                pythonBridge = new PythonBridge(pythonScriptsPath);
+            } catch (IOException e) {
+                System.err.println("Failed to initialize Python bridge: " + e.getMessage());
+                System.err.println("Check that the scripts path exists and is valid: " + pythonScriptsPath);
+                if (debug) {
+                    e.printStackTrace();
+                }
+                System.exit(1);
+                return;  // unreachable, but satisfies compiler
+            }
 
             // Create visitor
             DSLVisitor visitor = new DSLVisitor(interpreter, pythonBridge);
@@ -381,6 +411,9 @@ public class DSLRunner {
 
         } catch (IOException e) {
             System.err.println("Failed to read script file: " + e.getMessage());
+            if (debug) {
+                e.printStackTrace();
+            }
             System.exit(1);
         } catch (Exception e) {
             System.err.println("Unexpected error: " + e.getMessage());

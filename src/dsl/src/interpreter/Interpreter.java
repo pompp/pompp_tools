@@ -11,6 +11,7 @@ package interpreter;
 
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.*;
 import java.io.*;
 import bridge.PythonBridge;
@@ -24,14 +25,14 @@ public class Interpreter {
 
     private VariableStore variables;
     private ExpressionEvaluator evaluator;
-    private Map<String, Object> objects; // DSL objects (MACHINE, JOB, MODEL)
+    private Map<String, Object> objects; // DSL objects (MACHINE, JOB, MODEL) - MAJOR FIX: ConcurrentHashMap
     private boolean debugMode;
     private PythonBridge pythonBridge;
 
     public Interpreter() {
         this.variables = new VariableStore();
         this.evaluator = new ExpressionEvaluator(variables);
-        this.objects = new HashMap<>();
+        this.objects = new ConcurrentHashMap<>();  // MAJOR FIX for MAJOR-2: Thread-safe map
         this.debugMode = false;
         this.pythonBridge = null;
     }

@@ -6,6 +6,8 @@ package interpreter;
  * Represents a variable with a name and value.
  * Supports multiple types: Integer, Double, String, Boolean, Array, Dictionary
  *
+ * MAJOR FIX: Added thread safety with synchronized methods
+ *
  * Copyright (c) 2024, The PomPP research team.
  */
 
@@ -16,51 +18,76 @@ public class Variable {
         INTEGER, DOUBLE, STRING, BOOLEAN, ARRAY, DICTIONARY, NULL
     }
 
-    private String name;
-    private Type type;
-    private Object value;
+    private final String name;
+    private volatile Type type;  // MAJOR FIX: Make volatile for visibility
+    private volatile Object value;  // MAJOR FIX: Make volatile for visibility
 
     public Variable(String name, Object value) {
         this.name = name;
         setValue(value);
     }
 
-    public void setValue(Object value) {
-        this.value = value;
-
-        // Determine type
+    /**
+     * Set value and update type atomically.
+     * MAJOR FIX for MAJOR-1: Synchronized to prevent race conditions
+     *
+     * @param value New value
+     */
+    public synchronized void setValue(Object value) {
+        // Determine type first
+        Type newType;
         if (value == null) {
-            this.type = Type.NULL;
+            newType = Type.NULL;
         } else if (value instanceof Integer || value instanceof Long) {
-            this.type = Type.INTEGER;
+            newType = Type.INTEGER;
         } else if (value instanceof Double || value instanceof Float) {
-            this.type = Type.DOUBLE;
+            newType = Type.DOUBLE;
         } else if (value instanceof String) {
-            this.type = Type.STRING;
+            newType = Type.STRING;
         } else if (value instanceof Boolean) {
-            this.type = Type.BOOLEAN;
+            newType = Type.BOOLEAN;
         } else if (value instanceof List) {
-            this.type = Type.ARRAY;
+            newType = Type.ARRAY;
         } else if (value instanceof Map) {
-            this.type = Type.DICTIONARY;
+            newType = Type.DICTIONARY;
         } else {
             throw new RuntimeException("Unsupported variable type: " + value.getClass().getName());
         }
+
+        // Update both fields atomically
+        this.value = value;
+        this.type = newType;
     }
 
     public String getName() {
         return name;
     }
 
-    public Type getType() {
+    /**
+     * Get type.
+     * MAJOR FIX: Synchronized for thread safety with setValue
+     *
+     * @return Variable type
+     */
+    public synchronized Type getType() {
         return type;
     }
 
-    public Object getValue() {
+    /**
+     * Get value.
+     * MAJOR FIX: Synchronized for thread safety with setValue
+     *
+     * @return Variable value
+     */
+    public synchronized Object getValue() {
         return value;
     }
 
-    public int getIntValue() {
+    /**
+     * Get value as integer.
+     * MAJOR FIX: Synchronized for thread safety
+     */
+    public synchronized int getIntValue() {
         if (type == Type.INTEGER) {
             return ((Number) value).intValue();
         } else if (type == Type.DOUBLE) {
@@ -70,7 +97,11 @@ public class Variable {
         }
     }
 
-    public double getDoubleValue() {
+    /**
+     * Get value as double.
+     * MAJOR FIX: Synchronized for thread safety
+     */
+    public synchronized double getDoubleValue() {
         if (type == Type.DOUBLE) {
             return ((Number) value).doubleValue();
         } else if (type == Type.INTEGER) {
@@ -80,15 +111,23 @@ public class Variable {
         }
     }
 
-    public String getStringValue() {
+    /**
+     * Get value as string.
+     * MAJOR FIX: Synchronized for thread safety
+     */
+    public synchronized String getStringValue() {
         if (type == Type.STRING) {
             return (String) value;
         } else {
-            return value.toString();
+            return value != null ? value.toString() : "null";
         }
     }
 
-    public boolean getBooleanValue() {
+    /**
+     * Get value as boolean.
+     * MAJOR FIX: Synchronized for thread safety
+     */
+    public synchronized boolean getBooleanValue() {
         if (type == Type.BOOLEAN) {
             return (Boolean) value;
         } else {
@@ -96,8 +135,12 @@ public class Variable {
         }
     }
 
+    /**
+     * Get value as array.
+     * MAJOR FIX: Synchronized for thread safety
+     */
     @SuppressWarnings("unchecked")
-    public List<Object> getArrayValue() {
+    public synchronized List<Object> getArrayValue() {
         if (type == Type.ARRAY) {
             return (List<Object>) value;
         } else {
@@ -105,8 +148,12 @@ public class Variable {
         }
     }
 
+    /**
+     * Get value as dictionary.
+     * MAJOR FIX: Synchronized for thread safety
+     */
     @SuppressWarnings("unchecked")
-    public Map<Object, Object> getDictionaryValue() {
+    public synchronized Map<Object, Object> getDictionaryValue() {
         if (type == Type.DICTIONARY) {
             return (Map<Object, Object>) value;
         } else {
@@ -114,16 +161,28 @@ public class Variable {
         }
     }
 
-    public boolean isNumeric() {
+    /**
+     * Check if variable is numeric.
+     * MAJOR FIX: Synchronized for thread safety
+     */
+    public synchronized boolean isNumeric() {
         return type == Type.INTEGER || type == Type.DOUBLE;
     }
 
-    public boolean isNull() {
+    /**
+     * Check if variable is null.
+     * MAJOR FIX: Synchronized for thread safety
+     */
+    public synchronized boolean isNull() {
         return type == Type.NULL;
     }
 
+    /**
+     * Get string representation.
+     * MAJOR FIX: Synchronized for thread safety
+     */
     @Override
-    public String toString() {
+    public synchronized String toString() {
         return name + " = " + (value != null ? value.toString() : "null") + " (" + type + ")";
     }
 }

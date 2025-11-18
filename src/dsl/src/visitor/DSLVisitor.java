@@ -5,6 +5,35 @@ package visitor;
  *
  * Walks the ANTLR parse tree and executes statements via the Interpreter.
  *
+ * MAJOR FIX for MAJOR-3: Thread Safety Documentation
+ *
+ * THREAD SAFETY WARNING:
+ * This class is NOT thread-safe and should NOT be shared between threads.
+ * Each thread must create its own DSLVisitor instance with its own Interpreter.
+ *
+ * Reasons for non-thread-safety:
+ * 1. Maintains mutable state (interpreter, evaluator, pythonBridge)
+ * 2. Visitor pattern inherently maintains traversal state
+ * 3. Underlying Interpreter has per-thread variable scopes
+ *
+ * Usage pattern:
+ * - Single-threaded: Reuse one DSLVisitor instance for all scripts
+ * - Multi-threaded: Create one DSLVisitor per thread
+ *
+ * Example (multi-threaded):
+ * <pre>
+ * ExecutorService executor = Executors.newFixedThreadPool(4);
+ * for (Script script : scripts) {
+ *     executor.submit(() -> {
+ *         // Each thread creates its own visitor
+ *         Interpreter interp = new Interpreter();
+ *         PythonBridge bridge = new PythonBridge(scriptsPath);
+ *         DSLVisitor visitor = new DSLVisitor(interp, bridge);
+ *         visitor.visit(script.parseTree);
+ *     });
+ * }
+ * </pre>
+ *
  * Copyright (c) 2024, The PomPP research team.
  */
 
@@ -18,12 +47,23 @@ import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.*;
 
+/**
+ * IMPORTANT: This class is NOT thread-safe. Do not share instances between threads.
+ */
 public class DSLVisitor extends pompp_dsl_v2BaseVisitor<Object> {
 
     private Interpreter interpreter;
     private ExpressionEvaluator evaluator;
     private PythonBridge pythonBridge;
 
+    /**
+     * Create a new DSLVisitor.
+     *
+     * THREAD SAFETY: Each thread must create its own DSLVisitor instance.
+     *
+     * @param interpreter Interpreter instance (not shared between threads)
+     * @param pythonBridge PythonBridge instance (can be shared if thread-safe)
+     */
     public DSLVisitor(Interpreter interpreter, PythonBridge pythonBridge) {
         this.interpreter = interpreter;
         this.evaluator = interpreter.getEvaluator();
